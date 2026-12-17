@@ -4,6 +4,7 @@ pub mod administrator;
 pub mod applet_gate;
 pub mod button;
 pub mod card;
+pub mod clipboard;
 pub mod copy;
 pub mod dialog;
 pub mod form;

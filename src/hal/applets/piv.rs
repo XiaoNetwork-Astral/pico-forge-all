@@ -387,16 +387,56 @@ pub fn export_cert(session: &CcidSession, slot: u8) -> Result<Vec<u8>, PFError> 
 
 // ── PIN / PUK management (no session auth, burns retries) ────────────────────
 
-/// PIN/PUK padded to 8 bytes with `0xFF`.
-fn pad8(s: &[u8]) -> [u8; 8] {
+/// Which PIV secret a value is: the PIN (6–8 bytes) or the PUK (exactly 8 bytes).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SecretKind {
+    Pin,
+    Puk,
+}
+
+impl SecretKind {
+    fn of_reference(reference: u8) -> Self {
+        if reference == REF_PUK {
+            Self::Puk
+        } else {
+            Self::Pin
+        }
+    }
+}
+
+/// Reject a PIN or PUK outside the PIV length rule. Used for values the user types.
+pub fn validate_secret(kind: SecretKind, value: &str) -> Result<(), PFError> {
+    let valid = match kind {
+        SecretKind::Pin => (6..=8).contains(&value.len()),
+        SecretKind::Puk => value.len() == 8,
+    };
+    if valid {
+        return Ok(());
+    }
+    Err(PFError::Device(
+        match kind {
+            SecretKind::Pin => "PIV PIN must be 6–8 bytes.",
+            SecretKind::Puk => "PIV PUK must be 8 bytes.",
+        }
+        .into(),
+    ))
+}
+
+/// PIN/PUK padded to 8 bytes with `0xFF`. Input longer than 8 bytes is an error;
+/// it is never truncated, so the card is not left holding a secret the user did not type.
+fn pad8(s: &[u8]) -> Result<[u8; 8], PFError> {
+    if s.len() > 8 {
+        return Err(PFError::Device(
+            "PIV PIN and PUK must be at most 8 bytes.".into(),
+        ));
+    }
     let mut p = [0xFFu8; 8];
-    let n = s.len().min(8);
-    p[..n].copy_from_slice(&s[..n]);
-    p
+    p[..s.len()].copy_from_slice(s);
+    Ok(p)
 }
 
 pub fn verify_pin(session: &CcidSession, pin: &str) -> Result<(), PFError> {
-    let block = pad8(pin.as_bytes());
+    let block = pad8(pin.as_bytes())?;
     session.transceive_full(&Apdu::write(CLA_ISO, INS_VERIFY, 0x00, REF_PIN, &block))?;
     Ok(())
 }
@@ -406,10 +446,10 @@ pub fn verify_pin(session: &CcidSession, pin: &str) -> Result<(), PFError> {
 /// verifier over its 8-byte-padded form and splits the command at 8, so the
 /// current block must be a full 8 — an unpadded one mis-verifies and burns a
 /// retry even when the secret is correct.
-fn change_ref_body(current: &str, new: &str) -> Vec<u8> {
-    let mut body = pad8(current.as_bytes()).to_vec();
-    body.extend_from_slice(&pad8(new.as_bytes()));
-    body
+fn change_ref_body(current: &str, new: &str) -> Result<Vec<u8>, PFError> {
+    let mut body = pad8(current.as_bytes())?.to_vec();
+    body.extend_from_slice(&pad8(new.as_bytes())?);
+    Ok(body)
 }
 
 /// Change PIN (`ref`=REF_PIN) or PUK (`ref`=REF_PUK).
@@ -419,7 +459,8 @@ pub fn change_ref(
     old: &str,
     new: &str,
 ) -> Result<(), PFError> {
-    let body = change_ref_body(old, new);
+    validate_secret(SecretKind::of_reference(reference), new)?;
+    let body = change_ref_body(old, new)?;
     session.transceive_full(&Apdu::write(
         CLA_ISO,
         INS_CHANGE_REF,
@@ -432,7 +473,8 @@ pub fn change_ref(
 
 /// Unblock the PIN using the PUK (RESET RETRY COUNTER).
 pub fn unblock_pin(session: &CcidSession, puk: &str, new_pin: &str) -> Result<(), PFError> {
-    let body = change_ref_body(puk, new_pin);
+    validate_secret(SecretKind::Pin, new_pin)?;
+    let body = change_ref_body(puk, new_pin)?;
     session.transceive_full(&Apdu::write(CLA_ISO, INS_RESET_RETRY, 0x00, REF_PIN, &body))?;
     Ok(())
 }
@@ -890,7 +932,7 @@ const PIN_BLOCK_MAX_TRIES: usize = 256;
 pub fn reset(session: &CcidSession) -> Result<(), PFError> {
     // Block PIN: wrong VERIFY until 0x6983.
     for _ in 0..PIN_BLOCK_MAX_TRIES {
-        let bad = pad8(b"00000000");
+        let bad = pad8(b"00000000")?;
         match session.transceive(&Apdu::write(CLA_ISO, INS_VERIFY, 0x00, REF_PIN, &bad)) {
             Ok((_, sw)) if sw.0 == 0x6983 => break,
             Ok(_) => continue,
@@ -899,8 +941,8 @@ pub fn reset(session: &CcidSession) -> Result<(), PFError> {
     }
     // Block PUK: wrong RESET RETRY until 0x6983.
     for _ in 0..PIN_BLOCK_MAX_TRIES {
-        let mut bad = pad8(b"00000000").to_vec();
-        bad.extend_from_slice(&pad8(b"00000000"));
+        let mut bad = pad8(b"00000000")?.to_vec();
+        bad.extend_from_slice(&pad8(b"00000000")?);
         match session.transceive(&Apdu::write(CLA_ISO, INS_RESET_RETRY, 0x00, REF_PIN, &bad)) {
             Ok((_, sw)) if sw.0 == 0x6983 => break,
             Ok(_) => continue,
@@ -956,7 +998,7 @@ mod tests {
         // 0xFF-padded. The current block MUST be a full 8 — the firmware splits
         // the command at the stored length (always 8), so a 6-byte current would
         // mis-verify and burn a retry.
-        let body = change_ref_body("123456", "87654321");
+        let body = change_ref_body("123456", "87654321").unwrap();
         assert_eq!(body.len(), 16);
         assert_eq!(
             &body[..8],
@@ -1015,13 +1057,34 @@ mod tests {
     #[test]
     fn pin_padding() {
         assert_eq!(
-            pad8(b"123456"),
+            pad8(b"123456").unwrap(),
             [0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0xFF, 0xFF]
         );
         assert_eq!(
-            pad8(b"12345678"),
+            pad8(b"12345678").unwrap(),
             [0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38]
         );
+    }
+
+    #[test]
+    fn overlong_pin_or_puk_is_rejected_not_truncated() {
+        assert!(pad8(b"123456789").is_err());
+        assert!(change_ref_body("123456789", "123456").is_err());
+        assert!(change_ref_body("123456", "123456789").is_err());
+        assert!(change_ref_body("12345678", "12345678").is_ok());
+    }
+
+    #[test]
+    fn secret_length_rules_follow_piv_spec() {
+        assert!(validate_secret(SecretKind::Pin, "12345").is_err());
+        assert!(validate_secret(SecretKind::Pin, "123456").is_ok());
+        assert!(validate_secret(SecretKind::Pin, "12345678").is_ok());
+        assert!(validate_secret(SecretKind::Pin, "123456789").is_err());
+        assert!(validate_secret(SecretKind::Puk, "1234567").is_err());
+        assert!(validate_secret(SecretKind::Puk, "12345678").is_ok());
+        assert!(validate_secret(SecretKind::Puk, "123456789").is_err());
+        assert_eq!(SecretKind::of_reference(REF_PUK), SecretKind::Puk);
+        assert_eq!(SecretKind::of_reference(REF_PIN), SecretKind::Pin);
     }
 
     #[test]

@@ -4,6 +4,7 @@ use crate::i18n::LocalizedPlaceholder;
 use crate::ui::DialogSubmit;
 use crate::ui::app::AppModels;
 use crate::ui::components::applet_gate::AppletGate;
+use crate::ui::components::clipboard;
 use crate::ui::components::dialog;
 use crate::ui::components::dialog::StatusContent;
 use crate::ui::models::device::{DeviceEvent, DeviceRepo, FirmwareType, backup};
@@ -11,12 +12,15 @@ use gpui::*;
 use gpui_component::WindowExt;
 use gpui_component::button::{ButtonVariant, ButtonVariants};
 use gpui_component::input::InputState;
+use std::time::Instant;
 
 pub struct LockViewModel {
     pub(super) device: Entity<DeviceRepo>,
     pub(super) status: Option<backup::BackupStatus>,
     /// The lock-key phrase produced by `enable`, held until cleared.
     pub(super) lock_key: Option<String>,
+    /// Set after a copy; the "will clear" notice is shown until this instant.
+    pub(super) clipboard_notice: Option<Instant>,
     pub(super) loading: bool,
     _task: Option<Task<()>>,
 }
@@ -37,6 +41,7 @@ impl LockViewModel {
             device,
             status: None,
             lock_key: None,
+            clipboard_notice: None,
             loading: false,
             _task: None,
         };
@@ -82,6 +87,19 @@ impl LockViewModel {
         self.load(cx);
     }
 
+    /// Copy the lock key, then clear the clipboard after `clipboard::CLEAR_AFTER`.
+    pub(super) fn copy_lock_key(&mut self, phrase: String, cx: &mut Context<Self>) {
+        clipboard::copy_secret(phrase, cx, Self::clipboard_timeout);
+        self.clipboard_notice = Some(Instant::now() + clipboard::CLEAR_AFTER);
+        cx.notify();
+    }
+
+    fn clipboard_timeout(&mut self) {
+        if self.clipboard_notice.is_some_and(|at| Instant::now() >= at) {
+            self.clipboard_notice = None;
+        }
+    }
+
     pub(super) fn clear_lock_key(&mut self, cx: &mut Context<Self>) {
         self.lock_key = None;
         cx.notify();
@@ -96,7 +114,11 @@ impl LockViewModel {
     }
 
     fn phrase_input(window: &mut Window, cx: &mut Context<Self>) -> Entity<InputState> {
-        cx.new(|cx| InputState::new(window, cx).localized_placeholder("24-word lock key", cx))
+        cx.new(|cx| {
+            InputState::new(window, cx)
+                .masked(true)
+                .localized_placeholder("24-word lock key", cx)
+        })
     }
 
     // ── Enable ──────────────────────────────────────────────────────────────
@@ -304,7 +326,7 @@ impl LockViewModel {
             if let Some((label, input)) = &extra {
                 fields = fields
                     .child(crate::i18n::text(label))
-                    .child(gpui_component::input::Input::new(input));
+                    .child(gpui_component::input::Input::new(input).mask_toggle());
             }
             fields = fields
                 .child("FIDO PIN")
@@ -355,7 +377,7 @@ impl LockViewModel {
                         .gap_2()
                         .pb_2()
                         .child(crate::i18n::tr("Lock key (24 words)"))
-                        .child(gpui_component::input::Input::new(&phrase)),
+                        .child(gpui_component::input::Input::new(&phrase).mask_toggle()),
                 )
                 .on_ok(move |_, window, cx| {
                     ok(window, cx);

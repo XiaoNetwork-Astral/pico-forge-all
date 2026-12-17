@@ -64,9 +64,7 @@ impl BackupViewModel {
             Button::new("bk-copy")
                 .label(crate::i18n::tr("Copy"))
                 .ghost()
-                .on_click(cx.listener(move |_, _, _, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(p.clone()));
-                }))
+                .on_click(cx.listener(move |this, _, _, cx| this.copy_phrase(p.clone(), cx)))
         };
         let clear = Button::new("bk-clear")
             .label(crate::i18n::tr("Clear from screen"))
@@ -99,7 +97,13 @@ impl BackupViewModel {
                             .font_family("monospace")
                             .text_sm()
                             .child(phrase.to_string()),
-                    ),
+                    )
+                    .children(self.clipboard_notice.map(|_| {
+                        div()
+                            .text_sm()
+                            .text_color(theme.muted_foreground)
+                            .child(crate::ui::components::clipboard::notice())
+                    })),
             )
             .into_any_element()
     }

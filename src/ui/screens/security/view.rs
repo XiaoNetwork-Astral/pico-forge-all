@@ -3,6 +3,7 @@ use super::view_model::SecurityViewModel;
 use crate::ui::components::{
     button::standard, card::Card, information, notice, page_view::PageView,
 };
+use crate::ui::models::device::DeviceMethod;
 use gpui::*;
 use gpui_component::{ActiveTheme, Disableable, Icon, h_flex, switch::Switch, v_flex};
 
@@ -16,6 +17,24 @@ impl Render for SecurityViewModel {
             .map(|r| r.critical & 1 != 0)
             .or_else(|| status.as_ref().map(|s| s.secure_boot));
         let mut body = v_flex().gap_6().w_full();
+        // Without Secure Boot no OTP root is established: credentials are guarded by the PIN
+        // alone. The FIDO channel reports secure_boot=false as a placeholder, so only trust
+        // the Rescue channel, or the OTP root read on Pico All.
+        let unprotected = match &self.root {
+            Some(root) => root.critical & 1 == 0,
+            None => status
+                .as_ref()
+                .is_some_and(|s| s.method == DeviceMethod::Rescue && !s.secure_boot),
+        };
+        if unprotected {
+            body = body.child(notice::warning(
+                crate::i18n::tr("Secure Boot is off"),
+                crate::i18n::tr(
+                    "Secure Boot is off on this device. Stored credentials are protected only by the PIN, and anyone with physical access to the flash can try the PIN offline.",
+                ),
+                false,
+            ));
+        }
         let mut details = information::grid();
         if let Some(status) = &status {
             details = details

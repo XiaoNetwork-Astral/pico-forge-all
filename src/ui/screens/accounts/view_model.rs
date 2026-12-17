@@ -387,6 +387,7 @@ impl AccountsViewModel {
         });
         let secret = cx.new(|cx| {
             gpui_component::input::InputState::new(window, cx)
+                .masked(true)
                 .localized_placeholder("Base32 secret, or paste an otpauth:// URI", cx)
         });
         let type_sel = select_state(window, cx, OPT_TYPE, 0);
@@ -504,7 +505,7 @@ impl AccountsViewModel {
                         .child(crate::i18n::tr("Account"))
                         .child(gpui_component::input::Input::new(&account))
                         .child(crate::i18n::tr("Secret"))
-                        .child(gpui_component::input::Input::new(&secret))
+                        .child(gpui_component::input::Input::new(&secret).mask_toggle())
                         .child(
                             gpui_component::h_flex()
                                 .gap_3()

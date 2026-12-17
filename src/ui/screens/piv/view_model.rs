@@ -246,7 +246,11 @@ impl PivViewModel {
             } else {
                 String::new()
             };
-            cx.new(|cx| gpui_component::input::InputState::new(window, cx).default_value(value))
+            cx.new(|cx| {
+                gpui_component::input::InputState::new(window, cx)
+                    .masked(true)
+                    .default_value(value)
+            })
         }
     }
 
@@ -427,7 +431,7 @@ impl PivViewModel {
                             gpui_component::v_flex()
                                 .gap_2()
                                 .child(mgm_label)
-                                .child(gpui_component::input::Input::new(&mgm))
+                                .child(gpui_component::input::Input::new(&mgm).mask_toggle())
                         })),
                 )
                 .on_ok(move |_, window, cx| {
@@ -500,6 +504,11 @@ impl PivViewModel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let kind = if is_puk {
+            piv::SecretKind::Puk
+        } else {
+            piv::SecretKind::Pin
+        };
         let title = if is_puk {
             crate::i18n::tr("Change PUK")
         } else {
@@ -532,6 +541,7 @@ impl PivViewModel {
                 crate::i18n::tr("PIN changed.")
             },
             self.pin_default(is_puk),
+            (kind, kind),
         );
     }
 
@@ -545,6 +555,7 @@ impl PivViewModel {
             DeviceRepo::piv_unblock_pin_blocking,
             crate::i18n::tr("PIN unblocked."),
             self.pin_default(true),
+            (piv::SecretKind::Puk, piv::SecretKind::Pin),
         );
     }
 
@@ -561,6 +572,7 @@ impl PivViewModel {
         op: impl Fn(String, String) -> Result<(), PFError> + Send + Clone + 'static,
         ok_msg: &'static str,
         default: DefaultSecret,
+        kinds: (piv::SecretKind, piv::SecretKind),
     ) {
         let a = default.input(window, cx);
         let b = cx.new(|cx| gpui_component::input::InputState::new(window, cx).masked(true));
@@ -579,6 +591,16 @@ impl PivViewModel {
                 errors.clear();
                 errors.required(0, label_a, &av);
                 errors.required(1, label_b, &bv);
+                if !av.is_empty()
+                    && let Err(e) = piv::validate_secret(kinds.0, &av)
+                {
+                    errors.set(0, crate::i18n::text(e.to_string()));
+                }
+                if !bv.is_empty()
+                    && let Err(e) = piv::validate_secret(kinds.1, &bv)
+                {
+                    errors.set(1, crate::i18n::text(e.to_string()));
+                }
                 if !errors.valid(window) {
                     return;
                 }
@@ -602,7 +624,7 @@ impl PivViewModel {
                         .gap_3()
                         .pb_2()
                         .children(default.field(&errors, 0, label_a, &a, true))
-                        .child(errors.field(1, label_b, &b, true)),
+                        .child(errors.secret_field(1, label_b, &b, true)),
                 )
                 .on_ok(move |_, window, cx| {
                     ok(window, cx);
@@ -677,7 +699,7 @@ impl PivViewModel {
                             gpui_component::v_flex()
                                 .gap_2()
                                 .child(mgm_label)
-                                .child(gpui_component::input::Input::new(&mgm))
+                                .child(gpui_component::input::Input::new(&mgm).mask_toggle())
                         })),
                 )
                 .on_ok(move |_, window, cx| {
@@ -785,7 +807,7 @@ impl PivViewModel {
                             gpui_component::v_flex()
                                 .gap_2()
                                 .child(mgm_label)
-                                .child(gpui_component::input::Input::new(&mgm))
+                                .child(gpui_component::input::Input::new(&mgm).mask_toggle())
                         })),
                 )
                 .on_ok(move |_, window, cx| {
@@ -819,7 +841,7 @@ impl PivViewModel {
         };
         let cur = self.mgm_input(window, cx);
         let mgm_automatic = self.mgm_automatic();
-        let new = cx.new(|cx| gpui_component::input::InputState::new(window, cx));
+        let new = cx.new(|cx| gpui_component::input::InputState::new(window, cx).masked(true));
         let algo_sel = select_state(window, cx, OPT_MGM_ALGO, 0);
         let touch_sel = select_state(window, cx, OPT_MGM_TOUCH, 0);
         let errors = FormErrors::default();
@@ -906,7 +928,7 @@ impl PivViewModel {
                             gpui_component::v_flex()
                                 .gap_2()
                                 .child(cur_label)
-                                .child(gpui_component::input::Input::new(&cur))
+                                .child(gpui_component::input::Input::new(&cur).mask_toggle())
                         }))
                         .child(
                             gpui_component::h_flex()
@@ -918,12 +940,14 @@ impl PivViewModel {
                             gpui_component::h_flex()
                                 .gap_2()
                                 .items_start()
-                                .child(gpui_component::v_flex().flex_1().child(errors.field(
-                                    0,
-                                    crate::i18n::tr("New key (hex)"),
-                                    &new,
-                                    true,
-                                )))
+                                .child(gpui_component::v_flex().flex_1().child(
+                                    errors.secret_field(
+                                        0,
+                                        crate::i18n::tr("New key (hex)"),
+                                        &new,
+                                        true,
+                                    ),
+                                ))
                                 .child(
                                     gpui::div().pt_8().child(
                                         crate::ui::components::button::standard("gen-mgm", cx)
@@ -1108,7 +1132,7 @@ impl PivViewModel {
                             gpui_component::v_flex()
                                 .gap_2()
                                 .child(mgm_label)
-                                .child(gpui_component::input::Input::new(&mgm))
+                                .child(gpui_component::input::Input::new(&mgm).mask_toggle())
                         })),
                 )
                 .on_ok(move |_, window, cx| {
@@ -1213,7 +1237,7 @@ impl PivViewModel {
                     gpui_component::v_flex()
                         .gap_2()
                         .pb_2()
-                        .children((!mgm_automatic).then(|| gpui_component::v_flex().gap_2().child(mgm_label).child(gpui_component::input::Input::new(&mgm)))),
+                        .children((!mgm_automatic).then(|| gpui_component::v_flex().gap_2().child(mgm_label).child(gpui_component::input::Input::new(&mgm).mask_toggle()))),
                 )
                 .on_ok(move |_, window, cx| {
                     ok(window, cx);
@@ -1300,7 +1324,7 @@ impl PivViewModel {
                             gpui_component::v_flex()
                                 .gap_2()
                                 .child(mgm_label)
-                                .child(gpui_component::input::Input::new(&mgm))
+                                .child(gpui_component::input::Input::new(&mgm).mask_toggle())
                         })),
                 )
                 .on_ok(move |_, window, cx| {

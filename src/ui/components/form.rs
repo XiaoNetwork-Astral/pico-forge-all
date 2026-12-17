@@ -140,6 +140,26 @@ impl FormErrors {
         input: &Entity<gpui_component::input::InputState>,
         required: bool,
     ) -> impl IntoElement {
+        self.field_with(index, label, input, required, false)
+    }
+    /// Like `field`, with a show/hide toggle for PINs, keys and other secrets.
+    pub fn secret_field(
+        &self,
+        index: usize,
+        label: &str,
+        input: &Entity<gpui_component::input::InputState>,
+        required: bool,
+    ) -> impl IntoElement {
+        self.field_with(index, label, input, required, true)
+    }
+    fn field_with(
+        &self,
+        index: usize,
+        label: &str,
+        input: &Entity<gpui_component::input::InputState>,
+        required: bool,
+        mask_toggle: bool,
+    ) -> impl IntoElement {
         use gpui_component::{h_flex, input::Input, v_flex};
         let mut heading = h_flex()
             .w_full()
@@ -151,6 +171,9 @@ impl FormErrors {
         let error = self.0.borrow().get(&index).cloned();
         let mut field = v_flex().w_full().flex_shrink_0().gap_2().child(heading);
         let mut editor = Input::new(input);
+        if mask_toggle {
+            editor = editor.mask_toggle();
+        }
         if error.is_some() {
             editor = editor.border_color(rgb(0xef4444));
         }
@@ -207,7 +230,7 @@ impl DefaultSecret {
         let mut field = v_flex()
             .w_full()
             .gap_2()
-            .child(errors.field(index, label, input, required));
+            .child(errors.secret_field(index, label, input, required));
         if self.active.is_none() {
             let input = input.clone();
             field = field.child(

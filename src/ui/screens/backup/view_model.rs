@@ -4,6 +4,7 @@ use crate::i18n::LocalizedPlaceholder;
 use crate::ui::DialogSubmit;
 use crate::ui::app::AppModels;
 use crate::ui::components::applet_gate::AppletGate;
+use crate::ui::components::clipboard;
 use crate::ui::components::dialog;
 use crate::ui::components::dialog::StatusContent;
 use crate::ui::models::device::{DeviceEvent, DeviceRepo, FirmwareType, backup};
@@ -11,12 +12,15 @@ use gpui::*;
 use gpui_component::WindowExt;
 use gpui_component::button::{ButtonVariant, ButtonVariants};
 use gpui_component::input::InputState;
+use std::time::Instant;
 
 pub struct BackupViewModel {
     pub(super) device: Entity<DeviceRepo>,
     pub(super) status: Option<backup::BackupStatus>,
     /// The last exported mnemonic, held for on-screen display until cleared.
     pub(super) exported: Option<String>,
+    /// Set after a copy; the "will clear" notice is shown until this instant.
+    pub(super) clipboard_notice: Option<Instant>,
     pub(super) loading: bool,
     _task: Option<Task<()>>,
 }
@@ -37,6 +41,7 @@ impl BackupViewModel {
             device,
             status: None,
             exported: None,
+            clipboard_notice: None,
             loading: false,
             _task: None,
         };
@@ -80,6 +85,19 @@ impl BackupViewModel {
 
     pub(super) fn refresh(&mut self, cx: &mut Context<Self>) {
         self.load(cx);
+    }
+
+    /// Copy the phrase, then clear the clipboard after `clipboard::CLEAR_AFTER`.
+    pub(super) fn copy_phrase(&mut self, phrase: String, cx: &mut Context<Self>) {
+        clipboard::copy_secret(phrase, cx, Self::clipboard_timeout);
+        self.clipboard_notice = Some(Instant::now() + clipboard::CLEAR_AFTER);
+        cx.notify();
+    }
+
+    fn clipboard_timeout(&mut self) {
+        if self.clipboard_notice.is_some_and(|at| Instant::now() >= at) {
+            self.clipboard_notice = None;
+        }
     }
 
     pub(super) fn clear_exported(&mut self, cx: &mut Context<Self>) {
@@ -193,7 +211,9 @@ impl BackupViewModel {
     pub(super) fn open_restore(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let pin = Self::pin_input(window, cx);
         let phrase = cx.new(|cx| {
-            InputState::new(window, cx).localized_placeholder("24 words separated by spaces", cx)
+            InputState::new(window, cx)
+                .masked(true)
+                .localized_placeholder("24 words separated by spaces", cx)
         });
         let view = cx.entity().downgrade();
         let submit = {
@@ -291,7 +311,7 @@ impl BackupViewModel {
             if let Some((label, input)) = &extra {
                 fields = fields
                     .child(crate::i18n::text(label))
-                    .child(gpui_component::input::Input::new(input));
+                    .child(gpui_component::input::Input::new(input).mask_toggle());
             }
             fields = fields
                 .child("FIDO PIN")

@@ -9,6 +9,7 @@ MIN_GLIBC="2.28"
 INSTALL_DIR="${HOME}/.local/bin"
 ICON_BASE="${HOME}/.local/share/icons/hicolor"
 DESKTOP_DIR="${HOME}/.local/share/applications"
+SKIP_CHECKSUM=0
 
 if [ -t 1 ]; then
 	BOLD=$(printf '\033[1m')
@@ -107,6 +108,7 @@ print_help() {
 	Options:
 	  --help, -h      Show this help message
 	  --uninstall     Remove ${APP_NAME} and all installed files
+	  --skip-checksum Install without verifying the SHA256SUMS checksum (unsafe)
 
 	Without any options, installs the latest version of ${APP_NAME}.
 	EOF
@@ -144,20 +146,73 @@ uninstall() {
 	fi
 }
 
+have_sha256() {
+	command -v sha256sum >/dev/null 2>&1 || command -v shasum >/dev/null 2>&1
+}
+
+sha256_of() {
+	if command -v sha256sum >/dev/null 2>&1; then
+		sha256sum "$1" | awk '{ print $1 }'
+	else
+		shasum -a 256 "$1" | awk '{ print $1 }'
+	fi
+}
+
+# Verifies $1 (file) against the SHA256SUMS line named $2, fetched from $3.
+# Fails closed: every case where verification cannot complete aborts the
+# install, unless --skip-checksum was given explicitly.
+verify_checksum() {
+	_file="$1"
+	_name="$2"
+	_sums_url="$3"
+	_hint="use --skip-checksum to install without verification"
+
+	if [ "$SKIP_CHECKSUM" = "1" ]; then
+		warn "=============================================================="
+		warn "CHECKSUM VERIFICATION SKIPPED (--skip-checksum)"
+		warn "${_name} is NOT verified and will be installed as-is"
+		warn "=============================================================="
+		return 0
+	fi
+
+	have_sha256 || err "no sha256sum or shasum found, cannot verify ${_name} (${_hint})"
+
+	_sums="${TMP_DIR}/SHA256SUMS"
+	_fetch "$_sums_url" > "$_sums" 2>/dev/null || err "could not download SHA256SUMS from ${_sums_url} (${_hint})"
+
+	# Exact match on the file name field (sha256sum format: "<hash>  <name>",
+	# binary-mode marker "*" stripped). Exactly one entry must match.
+	_expected=$(awk -v f="$_name" '
+		{ n = $2; sub(/^\*/, "", n) }
+		n == f { c++; h = $1 }
+		END { if (c == 1) print h }' "$_sums")
+	printf '%s\n' "$_expected" | grep -Eq '^[0-9a-fA-F]{64}$' \
+		|| err "SHA256SUMS has no unique entry for ${_name} (${_hint})"
+
+	_actual=$(sha256_of "$_file")
+	[ -n "$_actual" ] || err "could not compute sha256 of ${_name}"
+	[ "$_expected" = "$_actual" ] || err "checksum mismatch for ${_name}"
+	log "checksum verified"
+}
+
 main() {
-	case "${1:-}" in
-		--help|-h)
-			print_help
-			exit 0
-			;;
-		--uninstall)
-			uninstall
-			exit 0
-			;;
-		--*)
-			err "unknown option: $1 (use --help for usage)"
-			;;
-	esac
+	_uninstall=0
+	for _arg in "$@"; do
+		case "$_arg" in
+			--help|-h)
+				print_help
+				exit 0
+				;;
+			--uninstall) _uninstall=1 ;;
+			--skip-checksum) SKIP_CHECKSUM=1 ;;
+			*) err "unknown option: $_arg (use --help for usage)" ;;
+		esac
+	done
+
+	if [ "$_uninstall" = "1" ]; then
+		uninstall
+		exit 0
+	fi
 
 	FETCH=""
 	if command -v curl >/dev/null 2>&1; then
@@ -173,6 +228,7 @@ main() {
 	require chmod
 	require mkdir
 	require find
+	require awk
 
 	_tmp_base="${TMPDIR:-/tmp}"
 	TMP_DIR=$(mktemp -d "${_tmp_base}/${APP_NAME}-install-XXXXXX")
@@ -202,29 +258,14 @@ main() {
 	log "detected: ${ARCH} / ${LIBC_TAG}"
 	log "installing ${APP_NAME} ${VERSION}"
 
+	# Check for a hash tool before downloading the AppImage, so a missing tool fails early.
+	if [ "$SKIP_CHECKSUM" != "1" ]; then
+		have_sha256 || err "no sha256sum or shasum found, cannot verify ${ASSET_NAME} (use --skip-checksum to install without verification)"
+	fi
+
 	_fetch "$DOWNLOAD_URL" > "${TMP_DIR}/${ASSET_NAME}" || err "failed to download ${DOWNLOAD_URL}"
 
-	if _fetch "$CHECKSUMS_URL" > "${TMP_DIR}/SHA256SUMS" 2>/dev/null; then
-		_expected=$(grep "$ASSET_NAME" "${TMP_DIR}/SHA256SUMS" | sed 's/ .*//' || true)
-		if [ -n "$_expected" ]; then
-			_actual=""
-			if command -v sha256sum >/dev/null 2>&1; then
-				_actual=$(sha256sum "${TMP_DIR}/${ASSET_NAME}" | sed 's/ .*//')
-			elif command -v shasum >/dev/null 2>&1; then
-				_actual=$(shasum -a 256 "${TMP_DIR}/${ASSET_NAME}" | sed 's/ .*//')
-			fi
-			if [ -n "$_actual" ]; then
-				[ "$_expected" = "$_actual" ] || err "checksum mismatch for ${ASSET_NAME}"
-				log "checksum verified"
-			else
-				warn "no sha256 utility found, skipping checksum verification"
-			fi
-		else
-			warn "${ASSET_NAME} not listed in SHA256SUMS, skipping checksum verification"
-		fi
-	else
-		warn "SHA256SUMS not found, skipping checksum verification"
-	fi
+	verify_checksum "${TMP_DIR}/${ASSET_NAME}" "$ASSET_NAME" "$CHECKSUMS_URL"
 
 	HAS_FUSE=0
 	if [ -e /dev/fuse ] && { command -v fusermount >/dev/null 2>&1 || command -v fusermount3 >/dev/null 2>&1; }; then

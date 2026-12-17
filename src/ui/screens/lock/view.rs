@@ -63,9 +63,7 @@ impl LockViewModel {
             let p = phrase.to_string();
             PFButton::new(crate::i18n::tr("Copy"))
                 .id("lk-copy")
-                .on_click(cx.listener(move |_, _, _, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(p.clone()));
-                }))
+                .on_click(cx.listener(move |this, _, _, cx| this.copy_lock_key(p.clone(), cx)))
         };
         let clear = PFButton::new(crate::i18n::tr("Clear from screen"))
             .id("lk-clear")
@@ -97,7 +95,13 @@ impl LockViewModel {
                             .font_family("monospace")
                             .text_sm()
                             .child(phrase.to_string()),
-                    ),
+                    )
+                    .children(self.clipboard_notice.map(|_| {
+                        div()
+                            .text_sm()
+                            .text_color(theme.muted_foreground)
+                            .child(crate::ui::components::clipboard::notice())
+                    })),
             )
             .into_any_element()
     }

@@ -149,6 +149,7 @@ impl SlotsViewModel {
     pub(super) fn open_swap_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let acc_input = cx.new(|cx| {
             gpui_component::input::InputState::new(window, cx)
+                .masked(true)
                 .localized_placeholder("Access code (hex, if a slot is protected)", cx)
         });
         let view = cx.entity().downgrade();
@@ -178,7 +179,7 @@ impl SlotsViewModel {
                         .child(crate::i18n::tr(
                             "Access code (hex, leave empty if unprotected)",
                         ))
-                        .child(gpui_component::input::Input::new(&acc_input)),
+                        .child(gpui_component::input::Input::new(&acc_input).mask_toggle()),
                 )
                 .on_ok(move |_, window, cx| {
                     submit_ok(window, cx);
@@ -229,6 +230,7 @@ impl SlotsViewModel {
     ) {
         let acc_input = cx.new(|cx| {
             gpui_component::input::InputState::new(window, cx)
+                .masked(true)
                 .localized_placeholder("Access code (hex, if the slot is protected)", cx)
         });
         let view = cx.entity().downgrade();
@@ -264,7 +266,7 @@ impl SlotsViewModel {
                         .child(crate::i18n::tr(
                             "Access code (hex, leave empty if unprotected)",
                         ))
-                        .child(gpui_component::input::Input::new(&acc_input)),
+                        .child(gpui_component::input::Input::new(&acc_input).mask_toggle()),
                 )
                 .on_ok(move |_, window, cx| {
                     submit_ok(window, cx);

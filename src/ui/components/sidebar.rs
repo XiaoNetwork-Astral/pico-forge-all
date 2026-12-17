@@ -1,8 +1,10 @@
 //! Application sidebar with navigation items and collapse support.
 
 use crate::ui::app::Destination;
+use crate::ui::components::administrator;
 use crate::ui::components::button::PFIconButton;
-use crate::ui::models::device::{DeviceMethod, DeviceRepo};
+use crate::ui::models::device::{DeviceRepo, LinkState};
+use gpui::prelude::FluentBuilder;
 use gpui::*;
 use gpui_component::{
     ActiveTheme, Icon, IconName, Side,
@@ -11,6 +13,30 @@ use gpui_component::{
     sidebar::*,
     v_flex,
 };
+
+/// Badge text and background for the sidebar device status. `link` is `None` when no
+/// device snapshot is loaded; `has_error` then selects "Error" over "Offline".
+fn status_badge(link: Option<LinkState>, has_error: bool) -> (String, Rgba) {
+    match link {
+        Some(LinkState::Fido) => (crate::i18n::tr("Online - FIDO").to_string(), rgb(0xf59e0b)),
+        Some(LinkState::Rescue) => (crate::i18n::tr("Online").to_string(), rgb(0x16a34a)),
+        Some(LinkState::RescueNeedsAdmin) => {
+            (crate::i18n::tr("Partial").to_string(), rgb(0xf59e0b))
+        }
+        None if has_error => (crate::i18n::tr("Error").to_string(), rgb(0xd97706)),
+        None => (crate::i18n::tr("Offline").to_string(), rgb(0xef4444)),
+    }
+}
+
+/// Colour of the collapsed sidebar status dot.
+fn status_dot(link: Option<LinkState>, has_error: bool) -> Rgba {
+    match link {
+        Some(LinkState::Rescue) => rgb(0x22c55e),
+        Some(_) => rgb(0xf59e0b),
+        None if has_error => rgb(0xf59e0b),
+        None => rgb(0xef4444),
+    }
+}
 
 /// Events emitted by [`AppSidebar`] to its subscribers.
 pub enum SidebarEvent {
@@ -111,8 +137,8 @@ impl Render for AppSidebar {
         }
 
         let state = self.device.read(cx);
-        let status_owned = state.status.clone();
         let error_owned = state.error.clone();
+        let link = state.link(administrator::required(cx));
 
         let sidebar_bg = cx.theme().sidebar;
         let sidebar_fg = cx.theme().sidebar_foreground;
@@ -318,19 +344,13 @@ impl Render for AppSidebar {
                             }))
                             .w_full(),
                     )
-                    .child(div().w(px(8.)).h(px(8.)).rounded_full().bg(
-                        if let Some(s) = &status_owned {
-                            if s.method == DeviceMethod::Fido {
-                                rgb(0xf59e0b)
-                            } else {
-                                rgb(0x22c55e)
-                            }
-                        } else if error_owned.is_some() {
-                            rgb(0xf59e0b)
-                        } else {
-                            rgb(0xef4444)
-                        },
-                    ))
+                    .child(
+                        div()
+                            .w(px(8.))
+                            .h(px(8.))
+                            .rounded_full()
+                            .bg(status_dot(link, error_owned.is_some())),
+                    )
             } else {
                 v_flex()
                     .gap_3()
@@ -346,35 +366,11 @@ impl Render for AppSidebar {
                                     .child(crate::i18n::tr("Device Status")),
                             )
                             .child({
-                                let (text, color_bg, color_text) = if let Some(s) = &status_owned {
-                                    if s.method == DeviceMethod::Fido {
-                                        (
-                                            crate::i18n::tr("Online - FIDO").to_string(),
-                                            rgb(0xf59e0b),
-                                            rgb(0xffffff),
-                                        )
-                                    } else {
-                                        (
-                                            crate::i18n::tr("Online").to_string(),
-                                            rgb(0x16a34a),
-                                            rgb(0xffffff),
-                                        )
-                                    }
-                                } else if error_owned.is_some() {
-                                    (
-                                        crate::i18n::tr("Error").to_string(),
-                                        rgb(0xd97706),
-                                        rgb(0xffffff),
-                                    )
-                                } else {
-                                    (
-                                        crate::i18n::tr("Offline").to_string(),
-                                        rgb(0xef4444),
-                                        rgb(0xffffff),
-                                    )
-                                };
+                                let (text, color_bg) = status_badge(link, error_owned.is_some());
+                                let color_text = rgb(0xffffff);
 
                                 div()
+                                    .id("device-status-badge")
                                     .px(px(6.))
                                     .h(px(20.))
                                     .flex()
@@ -388,6 +384,16 @@ impl Render for AppSidebar {
                                             .text_color(color_text)
                                             .child(text),
                                     )
+                                    // The admin reason is a tooltip, not a footer line, so
+                                    // the footer stays one row and the nav keeps its height.
+                                    .when(link == Some(LinkState::RescueNeedsAdmin), |this| {
+                                        this.tooltip(|window, cx| {
+                                            gpui_component::tooltip::Tooltip::new(crate::i18n::tr(
+                                                "FIDO features require running as administrator",
+                                            ))
+                                            .build(window, cx)
+                                        })
+                                    })
                             }),
                     )
                     .child(

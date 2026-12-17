@@ -1,10 +1,21 @@
-use crate::ui::components::{card::Card, page_view::PageView, tag::Tag};
-use crate::ui::models::device::{DeviceMethod, FidoDeviceInfo, FirmwareType, FullDeviceStatus};
+use crate::ui::components::{administrator, card::Card, page_view::PageView, tag::Tag};
+use crate::ui::models::device::{
+    DeviceMethod, FidoDeviceInfo, FirmwareType, FullDeviceStatus, LinkState,
+};
 use crate::ui::screens::home::view_model::HomeViewModel;
 use gpui::prelude::FluentBuilder;
 use gpui::*;
 use gpui_component::{ActiveTheme, StyledExt};
 use gpui_component::{Icon, IconName, Theme, h_flex, progress::Progress, v_flex};
+
+/// Source text for the boot-mode tag. `None` means the channel did not report it.
+fn boot_mode_label(secure_boot: Option<bool>) -> &'static str {
+    match secure_boot {
+        Some(true) => "Secure Boot",
+        Some(false) => "Development",
+        None => "Unknown",
+    }
+}
 
 impl HomeViewModel {
     fn render_kv(
@@ -199,7 +210,11 @@ impl HomeViewModel {
             )
     }
 
-    fn render_fido_info(fido: Option<&FidoDeviceInfo>, cx: &App) -> impl IntoElement {
+    fn render_fido_info(
+        fido: Option<&FidoDeviceInfo>,
+        needs_admin: bool,
+        cx: &App,
+    ) -> impl IntoElement {
         let theme = cx.theme();
         let card = Card::new()
             .title(crate::i18n::tr("FIDO2 Information"))
@@ -342,7 +357,11 @@ impl HomeViewModel {
                 div()
                     .text_sm()
                     .text_color(theme.muted_foreground)
-                    .child(crate::i18n::tr("FIDO information not available"))
+                    .child(if needs_admin {
+                        crate::i18n::tr("FIDO features require running as administrator")
+                    } else {
+                        crate::i18n::tr("FIDO2 information not available")
+                    })
                     .into_any_element()
             });
         if crate::ui::components::administrator::required(cx) {
@@ -503,24 +522,25 @@ impl HomeViewModel {
                                 h_flex()
                                     .gap_2()
                                     .items_center()
-                                    .child(if status.secure_boot {
-                                        Icon::default()
+                                    .child(match status.secure_boot {
+                                        Some(true) => Icon::default()
                                             .path("icons/lock.svg")
                                             .size_3p5()
-                                            .text_color(gpui::green())
-                                    } else {
-                                        Icon::default()
+                                            .text_color(gpui::green()),
+                                        Some(false) => Icon::default()
                                             .path("icons/lock-open.svg")
                                             .size_3p5()
-                                            .text_color(rgb(0xfe9a00))
+                                            .text_color(rgb(0xfe9a00)),
+                                        None => Icon::default()
+                                            .path("icons/lock-open.svg")
+                                            .size_3p5()
+                                            .text_color(theme.muted_foreground),
                                     })
                                     .child(
-                                        Tag::new(if status.secure_boot {
-                                            crate::i18n::tr("Secure Boot")
-                                        } else {
-                                            crate::i18n::tr("Development")
-                                        })
-                                        .active(status.secure_boot),
+                                        Tag::new(crate::i18n::tr(boot_mode_label(
+                                            status.secure_boot,
+                                        )))
+                                        .active(status.secure_boot == Some(true)),
                                     ),
                             ),
                     )
@@ -590,17 +610,35 @@ impl Render for HomeViewModel {
                     .into_any_element()
             } else {
                 let status = device.status.as_ref().unwrap();
+                let needs_admin =
+                    device.link(administrator::required(cx)) == Some(LinkState::RescueNeedsAdmin);
                 div()
                     .grid()
                     .grid_cols(columns)
                     .gap_6()
                     .child(Self::render_device_info(status, cx.theme()))
-                    .child(Self::render_fido_info(device.fido_info.as_ref(), cx))
+                    .child(Self::render_fido_info(
+                        device.fido_info.as_ref(),
+                        needs_admin,
+                        cx,
+                    ))
                     .child(Self::render_led_config(status, cx.theme()))
                     .child(Self::render_security_status(status, cx.theme()))
                     .into_any_element()
             },
             cx.theme(),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::boot_mode_label;
+
+    #[test]
+    fn unknown_boot_mode_is_not_reported_as_development() {
+        assert_eq!(boot_mode_label(Some(true)), "Secure Boot");
+        assert_eq!(boot_mode_label(Some(false)), "Development");
+        assert_eq!(boot_mode_label(None), "Unknown");
     }
 }

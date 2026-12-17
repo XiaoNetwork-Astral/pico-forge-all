@@ -1,11 +1,12 @@
 use crate::ui::components::application_switch;
 use crate::ui::components::{
+    administrator,
     button::{PFButton, PFIconButton},
     card::Card,
     dialog,
     page_view::PageView,
 };
-use crate::ui::models::device::{DeviceMethod, StoredCredential};
+use crate::ui::models::device::{DeviceMethod, LinkState, StoredCredential};
 use crate::ui::models::device::{USB_CAP_FIDO2, USB_CAP_U2F};
 use crate::ui::screens::passkeys::view_model::{PasskeysEvent, PasskeysViewModel};
 use directories::UserDirs;
@@ -309,6 +310,30 @@ impl PasskeysViewModel {
             .into_any_element()
     }
 
+    /// Shown when the Rescue channel answers but the FIDO interface needs administrator rights.
+    fn render_admin_required(&self, theme: &Theme, cx: &App) -> impl IntoElement {
+        v_flex()
+            .items_center()
+            .justify_center()
+            .h_64()
+            .gap_3()
+            .border_1()
+            .border_color(theme.border)
+            .rounded_xl()
+            .child(
+                div()
+                    .text_color(theme.muted_foreground)
+                    .child(crate::i18n::tr(
+                        "FIDO features require running as administrator",
+                    )),
+            )
+            .child(administrator::restart_button(
+                "administrator-restart-passkeys",
+                cx,
+            ))
+            .into_any_element()
+    }
+
     fn render_not_supported(&self, theme: &Theme) -> impl IntoElement {
         div()
             .flex()
@@ -322,7 +347,7 @@ impl PasskeysViewModel {
                 div()
                     .text_color(theme.muted_foreground)
                     .child(crate::i18n::tr(
-                        "FIDO Passkeys are not supported on this device.",
+                        "FIDO2 passkeys are not supported on this device.",
                     )),
             )
             .into_any_element()
@@ -736,17 +761,24 @@ impl Render for PasskeysViewModel {
                 crate::i18n::tr("Manage your security PIN and the FIDO credentials (passkeys) stored on your device."),
                 crate::ui::components::applet_gate::empty_state(
                     crate::i18n::tr("Applet disabled"),
-                    crate::i18n::format("{0} is turned off. Enable it above.", &["FIDO2".into()]), theme),
+                    crate::i18n::format("Turn {0} on above to use it.", &["FIDO2".into()]), theme),
                 theme,
                 application_switch::render(&self.device, &[USB_CAP_FIDO2, USB_CAP_U2F], cx),
             ).into_any_element();
         }
         if !has_fido {
             let theme = cx.theme();
+            let needs_admin =
+                device.link(administrator::required(cx)) == Some(LinkState::RescueNeedsAdmin);
+            let body = if needs_admin {
+                self.render_admin_required(theme, cx).into_any_element()
+            } else {
+                self.render_not_supported(theme).into_any_element()
+            };
             return PageView::build_with_apps(
                 crate::i18n::tr("Passkeys"),
                 crate::i18n::tr("Manage your security PIN and the FIDO credentials (passkeys) stored on your device."),
-                self.render_not_supported(theme).into_any_element(),
+                body,
                 theme, application_switch::render(&self.device, &[USB_CAP_FIDO2, USB_CAP_U2F], cx))
             .into_any_element();
         }

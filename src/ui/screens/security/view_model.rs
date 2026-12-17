@@ -6,6 +6,12 @@ use crate::ui::screens::offboard::{OffboardEvent, OffboardViewModel};
 use gpui::*;
 use gpui_component::WindowExt;
 
+/// Events from the security screen to the app shell.
+pub enum SecurityEvent {
+    /// The user backed out of the entry warning; the app should leave this screen.
+    Leave,
+}
+
 pub struct SecurityViewModel {
     pub device: Entity<DeviceRepo>,
     pub tools: Entity<OffboardViewModel>,
@@ -14,6 +20,8 @@ pub struct SecurityViewModel {
     pub loading: bool,
     _task: Option<Task<()>>,
 }
+impl EventEmitter<SecurityEvent> for SecurityViewModel {}
+
 impl SecurityViewModel {
     pub fn new(window: &mut Window, cx: &mut Context<Self>, models: &AppModels) -> Self {
         let tools = cx.new(|cx| OffboardViewModel::new(window, cx, models));
@@ -43,8 +51,6 @@ impl SecurityViewModel {
             _task: None,
         };
         this.load(cx);
-        // This view is cached for the application session; no setting is persisted.
-        show_entry_warning(window, cx);
         this
     }
     pub fn load(&mut self, cx: &mut Context<Self>) {
@@ -110,7 +116,13 @@ impl Render for SecurityAcknowledgement {
                 .child(div().flex_1().text_sm().child(crate::i18n::tr("I understand these changes are permanent."))))
     }
 }
-fn show_entry_warning(window: &mut Window, cx: &mut App) {
+/// Open the blocking entry warning. The caller owns the screen and handles
+/// [`SecurityEvent::Leave`] when the user chooses 返回.
+pub(crate) fn show_entry_warning(
+    view: WeakEntity<SecurityViewModel>,
+    window: &mut Window,
+    cx: &mut App,
+) {
     let acknowledgement = cx.new(|cx| {
         cx.spawn(async |this: WeakEntity<SecurityAcknowledgement>, cx| {
             for _ in 0..10 {
@@ -148,13 +160,21 @@ fn show_entry_warning(window: &mut Window, cx: &mut App) {
             .child(acknowledgement.clone())
             .footer({
                 let acknowledgement = acknowledgement.clone();
+                let view = view.clone();
                 move |_, _, _, cx| {
                     use gpui_component::Disableable;
                     let state = acknowledgement.read(cx);
                     let remaining = state.remaining();
                     let enabled = state.can_close();
                     let acknowledgement = acknowledgement.clone();
+                    let back_view = view.clone();
                     vec![
+                        crate::ui::components::button::standard("security-back", cx)
+                            .label(crate::i18n::tr("Back"))
+                            .on_click(move |_, window, cx| {
+                                window.close_dialog(cx);
+                                let _ = back_view.update(cx, |_, cx| cx.emit(SecurityEvent::Leave));
+                            }),
                         crate::ui::components::button::standard("security-continue", cx)
                             .label(if remaining > 0 {
                                 crate::i18n::format("Continue in {0}s", &[format!("{}", remaining)])

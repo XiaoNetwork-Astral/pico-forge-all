@@ -436,10 +436,12 @@ impl RescueOperations for PcscTransport {
                 flash_chip_size: (chip_size > 0).then_some(chip_size),
             },
             config,
-            secure_boot: sb_enabled,
+            secure_boot: Some(sb_enabled),
             secure_lock: sb_locked,
             method: DeviceMethod::Rescue,
             firmware_type: fw_type.clone(),
+            // Set to true by `io::read_device_details` when the FIDO read also succeeds.
+            fido_available: false,
         })
     }
 

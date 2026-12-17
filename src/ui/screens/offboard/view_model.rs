@@ -1,4 +1,5 @@
 //! Firmware management UI; the old full-device Offboard action is no longer exposed.
+use crate::error::PFError;
 use crate::hal::firmware::{self, Request};
 use crate::i18n::LocalizedPlaceholder;
 use crate::ui::app::AppModels;
@@ -28,6 +29,19 @@ pub struct OffboardViewModel {
     pub(super) read_attempted: bool,
     pub(super) selection: super::workflow::FirmwareSelection,
 }
+
+/// Log text for a failed device read. "No device found" usually means the device is in
+/// BOOTSEL (update) mode, where device information cannot be read, so say how to recover.
+fn read_failure_message(error: &PFError) -> String {
+    match error {
+        PFError::NoDevice => crate::i18n::tr(
+            "No device found; the device may be in update (BOOTSEL) mode. Switch it to normal mode to read device information.",
+        )
+        .to_string(),
+        other => other.to_string(),
+    }
+}
+
 pub enum OffboardEvent {
     // Matched by the app and security screens, but not emitted anywhere yet.
     #[allow(dead_code)]
@@ -183,8 +197,8 @@ impl OffboardViewModel {
             let result = cx
                 .background_executor()
                 .spawn(async move {
-                    let state =
-                        DeviceRepo::read_device_state_blocking().map_err(|e| e.to_string())?;
+                    let state = DeviceRepo::read_device_state_blocking()
+                        .map_err(|e| read_failure_message(&e))?;
                     if !state.status.info.serial.eq_ignore_ascii_case(&serial) {
                         return Err(crate::i18n::format(
                             "Device {0} is not connected in normal mode.",

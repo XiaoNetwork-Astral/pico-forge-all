@@ -299,7 +299,7 @@ impl HsmViewModel {
 
     fn pin_card(&self, cx: &mut Context<Self>) -> Card {
         let card = Card::new()
-            .title("PIN")
+            .title(crate::i18n::tr("PIN"))
             .icon(Icon::default().path("icons/lock.svg"));
         if self.uninitialized() {
             let labels = [

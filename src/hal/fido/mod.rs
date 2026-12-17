@@ -113,11 +113,16 @@ const RSKEY_OPT_LED_STEADY: u16 = 0x08;
 
 // Fido functions that require pin:
 
+/// Message for a failed HID open. The cause is translated (`PFError::user_message`)
+/// so the UI can show this text as-is, including the admin-only "No device found" case.
+fn hid_open_error(error: PFError) -> String {
+    crate::i18n::format("Could not open HID transport: {0}", &[error.user_message()])
+}
+
 pub(crate) fn get_fido_info() -> Result<FidoDeviceInfo, String> {
     log::info!("Reading FIDO device info via custom GetInfo...");
 
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
 
     let info_payload = [CtapCommand::GetInfo as u8];
     let info_response = transport
@@ -428,8 +433,7 @@ pub(crate) fn change_fido_pin(
 ) -> Result<String, String> {
     log::info!("Starting change_fido_pin (custom implementation)...");
 
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
 
     match current_pin {
         Some(old) => {
@@ -452,8 +456,7 @@ pub(crate) fn set_min_pin_length(
     log::info!("Starting set_min_pin_length (custom implementation)...");
 
     // 1. Open custom HidTransport
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
 
     // 2. Obtain PIN token using the custom implementation
     let pin_token = transport
@@ -486,8 +489,7 @@ pub(crate) fn set_min_pin_length(
 pub(crate) fn get_credentials(pin: String) -> Result<Vec<StoredCredential>, String> {
     log::info!("Listing FIDO credentials via custom implementation...");
 
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
 
     let rps = transport
         .credential_management_enumerate_rps(&pin)
@@ -560,8 +562,7 @@ pub(crate) fn get_credentials(pin: String) -> Result<Vec<StoredCredential>, Stri
 pub(crate) fn delete_credential(pin: String, credential_id_hex: String) -> Result<String, String> {
     log::info!("Deleting FIDO credential via custom implementation...");
 
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
 
     let cred_id_bytes = hex::decode(&credential_id_hex)
         .map_err(|_| "Invalid Credential ID Hex string".to_string())?;
@@ -581,8 +582,7 @@ pub(crate) fn delete_credential(pin: String, credential_id_hex: String) -> Resul
 pub(crate) fn reset_device() -> Result<String, String> {
     log::info!("Starting FIDO authenticatorReset...");
 
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
 
     transport.reset().map_err(|e| {
         let error_text = e.to_string();
@@ -721,10 +721,11 @@ pub fn read_device_details() -> Result<FullDeviceStatus, PFError> {
             flash_chip_size: None,
         },
         config,
-        secure_boot: false,
+        secure_boot: None,
         secure_lock: false,
         method: DeviceMethod::Fido,
         firmware_type: firmware.firmware_type(),
+        fido_available: true,
     })
 }
 
@@ -1207,7 +1208,7 @@ pub fn write_config(config: AppConfigInput, pin: Option<String>) -> Result<Strin
 
     let transport = HidTransport::open().map_err(|e| {
         log::error!("Failed to open HID transport: {}", e);
-        PFError::Device(format!("Could not open HID transport: {}", e))
+        PFError::Device(hid_open_error(e))
     })?;
     let fido_info = read_device_info(&transport)?;
     let firmware_type = if transport.serial.as_ref().is_some_and(|serial| {
@@ -1443,8 +1444,7 @@ pub(crate) fn upload_enterprise_attestation_cert(
         cert_der.len()
     );
 
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
 
     let pin_token = transport
         .get_pin_token_with_permission(
@@ -1481,8 +1481,7 @@ pub(crate) fn upload_enterprise_attestation_cert(
 pub(crate) fn enable_enterprise_attestation(pin: String) -> Result<String, String> {
     log::info!("Enabling enterprise attestation...");
 
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
 
     let pin_token = transport
         .get_pin_token_with_permission(
@@ -1519,8 +1518,7 @@ pub(crate) fn enable_enterprise_attestation(pin: String) -> Result<String, Strin
 pub(crate) fn get_enterprise_attestation_csr() -> Result<String, String> {
     log::info!("Requesting Attestation CSR from device...");
 
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
 
     let csr_der = transport
         .get_enterprise_attestation_csr()
@@ -1621,8 +1619,7 @@ fn parse_journal_response(status: u8, map: Option<Value>) -> Result<audit::Audit
 
 /// Export the audit journal (PIN or touch gated).
 pub(crate) fn audit_log(pin: Option<String>) -> Result<audit::AuditJournal, String> {
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
     read_journal(&transport, pin.as_deref())
 }
 
@@ -1632,8 +1629,7 @@ pub(crate) fn audit_verify(
     pin: Option<String>,
     expect_key: Option<String>,
 ) -> Result<audit::AuditVerification, String> {
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
     // New firmware advertises atomic export + checkpoint in read-only status.
     // Legacy firmware retains its existing read-then-sign authorization flow.
     let mut capability = BTreeMap::new();
@@ -1713,8 +1709,7 @@ pub(crate) fn audit_verify(
 
 /// Whether the audit journal is currently on (ungated status query, no touch).
 pub(crate) fn audit_status() -> Result<bool, String> {
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
     let mut params = BTreeMap::new();
     params.insert(Value::Integer(1), Value::Integer(2)); // target 2 = read-only status
     let (status, map) = transport
@@ -1727,8 +1722,7 @@ pub(crate) fn audit_status() -> Result<bool, String> {
 /// Turn the audit journal on/off (PIN + touch); returns the resulting state.
 /// Journalling is opt-in, so nothing is written to flash until it is enabled.
 pub(crate) fn audit_set_enabled(on: bool, pin: Option<String>) -> Result<bool, String> {
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
     let mut params = BTreeMap::new();
     params.insert(Value::Integer(1), Value::Integer(if on { 1 } else { 0 }));
     let (status, map) = transport
@@ -1803,8 +1797,7 @@ fn mse_handshake(transport: &HidTransport) -> Result<([u8; 32], Vec<u8>), String
 
 /// Read `{sealed, has_seed, locked, unlocked}` (ungated).
 pub(crate) fn backup_status() -> Result<backup::BackupStatus, String> {
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
     let (status, map) = transport
         .rs_key_vendor(RSKEY_VENDOR_STATE, None, None)
         .map_err(|e| e.to_string())?;
@@ -1819,8 +1812,7 @@ pub(crate) fn backup_status() -> Result<backup::BackupStatus, String> {
 
 /// Seal the one-time export window (touch-gated).
 pub(crate) fn backup_finalize() -> Result<(), String> {
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
     let (status, _) = transport
         .rs_key_vendor(RSKEY_VENDOR_FINALIZE, None, None)
         .map_err(|e| e.to_string())?;
@@ -1832,8 +1824,7 @@ pub(crate) fn backup_finalize() -> Result<(), String> {
 
 /// Export the master seed as a 24-word BIP-39 phrase (PIN or touch gated).
 pub(crate) fn backup_export(pin: Option<String>) -> Result<String, String> {
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
     let (key, aad) = mse_handshake(&transport)?;
     let (status, map) = transport
         .rs_key_vendor(RSKEY_VENDOR_EXPORT, None, pin.as_deref())
@@ -1850,8 +1841,7 @@ pub(crate) fn backup_export(pin: Option<String>) -> Result<String, String> {
 /// Restore a seed from a 24-word BIP-39 phrase (PIN or touch gated).
 pub(crate) fn backup_restore(pin: Option<String>, mnemonic: String) -> Result<(), String> {
     let seed = backup::mnemonic_to_seed(&mnemonic)?;
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
     let (key, aad) = mse_handshake(&transport)?;
 
     let mut nonce = [0u8; 12];
@@ -1885,8 +1875,7 @@ fn wrap_secret(transport: &HidTransport, secret: &[u8; 32]) -> Result<Vec<u8>, S
 /// as a BIP-39 phrase). Ungated over the 0x41 channel.
 pub(crate) fn lock_unlock(mnemonic: String) -> Result<(), String> {
     let key = backup::mnemonic_to_seed(&mnemonic)?;
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
     let blob = wrap_secret(&transport, &key)?;
     let mut params = BTreeMap::new();
     params.insert(Value::Integer(1), Value::Bytes(blob));
@@ -1908,8 +1897,7 @@ pub(crate) fn lock_enable(pin: String) -> Result<String, String> {
     let mut key = [0u8; 32];
     ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut key)
         .map_err(|_| "RNG failure".to_string())?;
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
     let blob = wrap_secret(&transport, &key)?;
     let token = transport
         .get_pin_token_with_permission(&pin, PinUvAuthTokenPermissions::AUTHENTICATOR_CONFIG, None)
@@ -1924,8 +1912,7 @@ pub(crate) fn lock_enable(pin: String) -> Result<String, String> {
 /// PIN required.
 pub(crate) fn lock_disable(pin: String, mnemonic: String) -> Result<(), String> {
     let key = backup::mnemonic_to_seed(&mnemonic)?;
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
 
     // Unlock first (loads the seed into RAM); tolerate "already unlocked".
     let blob = wrap_secret(&transport, &key)?;
@@ -1957,8 +1944,7 @@ pub struct AttStatus {
 
 /// Read `{installed, chain_hash}` (ungated).
 pub(crate) fn att_status() -> Result<AttStatus, String> {
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
     let (status, map) = transport
         .rs_key_vendor(RSKEY_VENDOR_ATT_STATE, None, None)
         .map_err(|e| e.to_string())?;
@@ -1977,8 +1963,7 @@ pub(crate) fn att_status() -> Result<AttStatus, String> {
 
 /// Remove the org attestation (needs an MSE channel, then PIN/touch).
 pub(crate) fn att_clear(pin: Option<String>) -> Result<(), String> {
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
     mse_handshake(&transport)?;
     let (status, _) = transport
         .rs_key_vendor(RSKEY_VENDOR_ATT_CLEAR, None, pin.as_deref())
@@ -2043,8 +2028,7 @@ pub(crate) fn att_import(
         ));
     }
 
-    let transport =
-        HidTransport::open().map_err(|e| format!("Could not open HID transport: {}", e))?;
+    let transport = HidTransport::open().map_err(hid_open_error)?;
     let blob = wrap_secret(&transport, &scalar)?;
 
     let mut params = BTreeMap::new();

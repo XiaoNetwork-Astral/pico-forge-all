@@ -329,7 +329,7 @@ impl LockViewModel {
                     .child(gpui_component::input::Input::new(input).mask_toggle());
             }
             fields = fields
-                .child("FIDO PIN")
+                .child(crate::i18n::tr("FIDO PIN"))
                 .child(gpui_component::input::Input::new(&pin));
             dialog
                 .title(crate::i18n::text(title))

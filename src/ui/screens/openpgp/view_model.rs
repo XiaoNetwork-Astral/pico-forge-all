@@ -607,7 +607,7 @@ impl OpenPgpViewModel {
                         .child(gpui_component::input::Input::new(&name))
                         .child(crate::i18n::tr("Login"))
                         .child(gpui_component::input::Input::new(&login))
-                        .child("URL")
+                        .child(crate::i18n::tr("URL"))
                         .child(gpui_component::input::Input::new(&url))
                         .child(crate::i18n::tr("Language (ISO-639, e.g. en)"))
                         .child(gpui_component::input::Input::new(&lang))

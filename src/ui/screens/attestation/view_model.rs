@@ -15,8 +15,44 @@ use gpui_component::input::InputState;
 pub struct AttestationViewModel {
     pub(super) device: Entity<DeviceRepo>,
     pub(super) status: Option<AttStatus>,
+    /// Why the last read failed; cleared by a successful read.
+    pub(super) error: Option<String>,
     pub(super) loading: bool,
     _task: Option<Task<()>>,
+}
+
+/// What the status card shows. Derived by [`status_view`] so the mapping is testable.
+pub(super) enum StatusView<'a> {
+    /// FIDO needs administrator rights; the card offers the restart action.
+    AdminRequired,
+    /// The last read failed with this message.
+    Failed(&'a str),
+    /// The device's attestation state is known.
+    Loaded(&'a AttStatus),
+    /// No read has finished yet.
+    Reading,
+}
+
+/// Map the read result to the card state. Administrator rights take precedence,
+/// then a loaded status, then a recorded failure.
+pub(super) fn status_view<'a>(
+    admin_required: bool,
+    status: Option<&'a AttStatus>,
+    error: Option<&'a str>,
+) -> StatusView<'a> {
+    if admin_required {
+        return StatusView::AdminRequired;
+    }
+    match (status, error) {
+        (Some(status), _) => StatusView::Loaded(status),
+        (None, Some(error)) => StatusView::Failed(error),
+        (None, None) => StatusView::Reading,
+    }
+}
+
+/// Import needs a known attestation state, because it replaces whatever is installed.
+pub(super) fn can_import(loading: bool, view: &StatusView) -> bool {
+    !loading && matches!(view, StatusView::Loaded(_))
 }
 
 pub enum AttestationEvent {
@@ -39,6 +75,7 @@ impl AttestationViewModel {
         let mut this = Self {
             device,
             status: None,
+            error: None,
             loading: false,
             _task: None,
         };
@@ -71,8 +108,16 @@ impl AttestationViewModel {
                 .await;
             let _ = weak.update(cx, |this, cx| {
                 this.loading = false;
-                if let Ok(s) = res {
-                    this.status = Some(s);
+                match res {
+                    Ok(s) => {
+                        this.status = Some(s);
+                        this.error = None;
+                    }
+                    Err(error) => {
+                        // A failed read must not leave an older "installed" state on screen.
+                        this.status = None;
+                        this.error = Some(error);
+                    }
                 }
                 cx.notify();
             });
@@ -213,7 +258,7 @@ impl AttestationViewModel {
                     gpui_component::v_flex()
                         .gap_2()
                         .pb_2()
-                        .child("FIDO PIN")
+                        .child(crate::i18n::tr("FIDO PIN"))
                         .child(gpui_component::input::Input::new(&pin)),
                 )
                 .on_ok(move |_, window, cx| {
@@ -267,5 +312,60 @@ impl AttestationViewModel {
                 cx.notify();
             });
         }));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{StatusView, can_import, status_view};
+    use crate::ui::models::device::AttStatus;
+
+    fn att(installed: bool) -> AttStatus {
+        AttStatus {
+            installed,
+            chain_hash: None,
+        }
+    }
+
+    #[test]
+    fn failed_read_is_an_error_state_not_reading() {
+        let view = status_view(false, None, Some("Could not open HID transport: boom"));
+        assert!(matches!(view, StatusView::Failed(msg) if msg.contains("boom")));
+    }
+
+    #[test]
+    fn no_result_yet_is_reading() {
+        assert!(matches!(
+            status_view(false, None, None),
+            StatusView::Reading
+        ));
+    }
+
+    #[test]
+    fn admin_required_takes_precedence_over_a_failure() {
+        let view = status_view(true, None, Some("Could not open HID transport"));
+        assert!(matches!(view, StatusView::AdminRequired));
+    }
+
+    #[test]
+    fn loaded_status_is_shown() {
+        let status = att(true);
+        assert!(matches!(
+            status_view(false, Some(&status), None),
+            StatusView::Loaded(s) if s.installed
+        ));
+    }
+
+    #[test]
+    fn import_needs_a_known_state_and_no_pending_read() {
+        let status = att(false);
+        assert!(!can_import(false, &status_view(false, None, None)));
+        assert!(!can_import(
+            false,
+            &status_view(false, None, Some("failed"))
+        ));
+        assert!(!can_import(false, &status_view(true, None, None)));
+        assert!(!can_import(true, &status_view(false, Some(&status), None)));
+        assert!(can_import(false, &status_view(false, Some(&status), None)));
     }
 }

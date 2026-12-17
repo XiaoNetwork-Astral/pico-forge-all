@@ -169,14 +169,14 @@ impl AccountsViewModel {
 
 impl Render for AccountsViewModel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        const TITLE: &str = "Accounts";
-        const SUBTITLE: &str = "One-time password accounts (OATH).";
+        let title = crate::i18n::tr("Accounts");
+        let subtitle = crate::i18n::tr("One-time password accounts (OATH).");
 
         if let Some((heading, body)) = self.gate(cx).message() {
             let theme = cx.theme();
             return PageView::build_with_apps(
-                TITLE,
-                SUBTITLE,
+                title,
+                subtitle,
                 empty_state(heading, body, theme),
                 theme,
                 application_switch::render(&self.device, &[USB_CAP_OATH], cx),
@@ -192,7 +192,7 @@ impl Render for AccountsViewModel {
                 .on_click(cx.listener(|this, _, window, cx| this.open_unlock_dialog(window, cx)));
             let theme = cx.theme();
             let card = Card::new()
-                .title(crate::i18n::tr("Accounts"))
+                .title(crate::i18n::tr("OATH Accounts"))
                 .description(crate::i18n::tr("Password-protected"))
                 .icon(Icon::default().path("icons/key.svg"))
                 .child(
@@ -201,19 +201,14 @@ impl Render for AccountsViewModel {
                         .justify_center()
                         .gap_3()
                         .py_6()
-                        .child(
-                            div()
-                                .font_semibold()
-                                .child(crate::i18n::tr("Accounts are password-protected")),
-                        )
                         .child(div().text_sm().text_color(theme.muted_foreground).child(
                             crate::i18n::tr("Enter the OATH password to view your codes."),
                         ))
                         .child(unlock),
                 );
             return PageView::build_with_apps(
-                TITLE,
-                SUBTITLE,
+                title,
+                subtitle,
                 card,
                 theme,
                 application_switch::render(&self.device, &[USB_CAP_OATH], cx),
@@ -284,7 +279,7 @@ impl Render for AccountsViewModel {
         };
 
         let accounts_card = Card::new()
-            .title(crate::i18n::tr("Accounts"))
+            .title(crate::i18n::tr("OATH Accounts"))
             .description(crate::i18n::format(
                 "{0} stored",
                 &[format!("{}", accounts.len())],
@@ -319,8 +314,8 @@ impl Render for AccountsViewModel {
 
         let content = v_flex().gap_6().child(accounts_card).child(reset_card);
         PageView::build_with_apps(
-            TITLE,
-            SUBTITLE,
+            title,
+            subtitle,
             content,
             theme,
             application_switch::render(&self.device, &[USB_CAP_OATH], cx),

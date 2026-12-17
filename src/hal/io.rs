@@ -31,7 +31,13 @@ pub fn read_device_details() -> Result<FullDeviceStatus, PFError> {
             None
         }
     };
-    let fido_status = fido::read_device_details().ok();
+    let fido_status = match fido::read_device_details() {
+        Ok(status) => Some(status),
+        Err(e) => {
+            log::warn!("FIDO interface unavailable, continuing without it: {e}");
+            None
+        }
+    };
 
     match (fido_status, rescue_status) {
         (Some(fido), Some(rescue)) => {
@@ -109,6 +115,7 @@ pub fn read_device_details() -> Result<FullDeviceStatus, PFError> {
                 } else {
                     fido.firmware_type
                 },
+                fido_available: true,
             })
         }
         (Some(fido), None) => {
@@ -120,7 +127,10 @@ pub fn read_device_details() -> Result<FullDeviceStatus, PFError> {
         }
         (None, Some(rescue)) => {
             log::info!("Using Rescue-only device details");
-            Ok(rescue)
+            Ok(FullDeviceStatus {
+                fido_available: false,
+                ..rescue
+            })
         }
         (None, None) => {
             log::error!("Failed to read device details via both FIDO and Rescue");
@@ -875,7 +885,7 @@ mod pico_all_hardware_test {
         let status = super::read_device_details().expect("device status");
         assert_eq!(status.firmware_type, super::FirmwareType::PicoAll);
         println!(
-            "Device: {} / {} / secure boot={} lock={}",
+            "Device: {} / {} / secure boot={:?} lock={}",
             status.info.serial,
             status.info.firmware_version,
             status.secure_boot,

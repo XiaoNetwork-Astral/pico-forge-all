@@ -15,16 +15,16 @@ impl Render for SecurityViewModel {
             .root
             .as_ref()
             .map(|r| r.critical & 1 != 0)
-            .or_else(|| status.as_ref().map(|s| s.secure_boot));
+            .or_else(|| status.as_ref().and_then(|s| s.secure_boot));
         let mut body = v_flex().gap_6().w_full();
         // Without Secure Boot no OTP root is established: credentials are guarded by the PIN
-        // alone. The FIDO channel reports secure_boot=false as a placeholder, so only trust
-        // the Rescue channel, or the OTP root read on Pico All.
+        // alone. A FIDO-only read reports secure_boot as unknown (None), so only a Rescue
+        // reading of `Some(false)`, or the OTP root read on Pico All, counts as unprotected.
         let unprotected = match &self.root {
             Some(root) => root.critical & 1 == 0,
             None => status
                 .as_ref()
-                .is_some_and(|s| s.method == DeviceMethod::Rescue && !s.secure_boot),
+                .is_some_and(|s| s.method == DeviceMethod::Rescue && s.secure_boot == Some(false)),
         };
         if unprotected {
             body = body.child(notice::warning(

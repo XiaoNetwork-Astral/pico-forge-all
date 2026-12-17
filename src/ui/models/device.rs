@@ -66,6 +66,37 @@ pub struct FreshDeviceState {
     pub management_apps: Option<types::ManagementAppConfig>,
 }
 
+/// How the connected device is reachable, as shown by the sidebar and the FIDO screens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LinkState {
+    /// Reached over the FIDO HID interface.
+    Fido,
+    /// Reached over the Rescue (PC/SC) channel; FIDO is available or not required.
+    Rescue,
+    /// Reached over Rescue, but the FIDO interface cannot be opened because the
+    /// process is not running as administrator.
+    RescueNeedsAdmin,
+}
+
+/// Derive the [`LinkState`] from a status snapshot. `admin_required` is the
+/// elevation result the app already keeps (`ui::components::administrator`).
+/// `fido2_enabled` is the FIDO2 bit of the device's USB Applications; when the
+/// user has turned FIDO2 off, a missing FIDO interface is expected and is not an
+/// administrator problem.
+pub fn link_state(
+    status: &types::FullDeviceStatus,
+    admin_required: bool,
+    fido2_enabled: bool,
+) -> LinkState {
+    match status.method {
+        DeviceMethod::Fido => LinkState::Fido,
+        DeviceMethod::Rescue if !status.fido_available && admin_required && fido2_enabled => {
+            LinkState::RescueNeedsAdmin
+        }
+        DeviceMethod::Rescue => LinkState::Rescue,
+    }
+}
+
 // ── DeviceRepo ──────────────────────────────────────────────────────────────
 
 pub struct DeviceRepo {
@@ -438,6 +469,13 @@ impl DeviceRepo {
             .unwrap_or(true)
     }
 
+    /// Link state of the connected device, or `None` when no snapshot is loaded.
+    pub fn link(&self, admin_required: bool) -> Option<LinkState> {
+        self.status
+            .as_ref()
+            .map(|s| link_state(s, admin_required, self.applet_enabled(USB_CAP_FIDO2)))
+    }
+
     pub fn set_application_blocking(
         method: DeviceMethod,
         serial: String,
@@ -774,7 +812,7 @@ impl DeviceRepo {
                     Err(e) => {
                         // Busy is transient; keep the selected device and its capabilities.
                         if !e.to_string().contains("Device busy") {
-                            this.set_error(e.to_string());
+                            this.set_error(e.user_message());
                         }
                         this.device_changed = false;
                     }
@@ -808,5 +846,66 @@ impl DeviceRepo {
         self.management_apps = None;
         self.loading = false;
         self.error = Some(error);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    // Explicit imports: a glob import of `gpui::*` shadows the built-in `#[test]` attribute.
+    use super::{LinkState, link_state};
+    use crate::hal::types::{AppConfig, DeviceInfo, DeviceMethod, FirmwareType, FullDeviceStatus};
+
+    fn status(method: DeviceMethod, fido_available: bool) -> FullDeviceStatus {
+        FullDeviceStatus {
+            info: DeviceInfo {
+                serial: "432D921975CCC729".into(),
+                flash_used: None,
+                flash_total: None,
+                firmware_version: "8.3".into(),
+                bcd_device: None,
+                manufacturer: None,
+                flash_files: None,
+                flash_chip_size: None,
+            },
+            config: AppConfig::default(),
+            secure_boot: Some(true),
+            secure_lock: false,
+            method,
+            firmware_type: FirmwareType::PicoAll,
+            fido_available,
+        }
+    }
+
+    #[test]
+    fn rescue_without_fido_and_without_admin_needs_admin() {
+        let s = status(DeviceMethod::Rescue, false);
+        assert_eq!(link_state(&s, true, true), LinkState::RescueNeedsAdmin);
+    }
+
+    #[test]
+    fn rescue_without_fido_and_fido2_disabled_is_not_an_admin_problem() {
+        // The user turned FIDO2 off in USB Applications: no FIDO interface is expected.
+        let s = status(DeviceMethod::Rescue, false);
+        assert_eq!(link_state(&s, true, false), LinkState::Rescue);
+    }
+
+    #[test]
+    fn rescue_without_fido_when_elevated_keeps_plain_rescue() {
+        let s = status(DeviceMethod::Rescue, false);
+        assert_eq!(link_state(&s, false, true), LinkState::Rescue);
+    }
+
+    #[test]
+    fn rescue_with_fido_is_never_flagged_as_admin_problem() {
+        // Merged Rescue + FIDO snapshots report method Rescue but have FIDO available.
+        let s = status(DeviceMethod::Rescue, true);
+        assert_eq!(link_state(&s, true, true), LinkState::Rescue);
+    }
+
+    #[test]
+    fn fido_only_snapshot_is_fido_regardless_of_elevation() {
+        let s = status(DeviceMethod::Fido, true);
+        assert_eq!(link_state(&s, true, true), LinkState::Fido);
+        assert_eq!(link_state(&s, false, false), LinkState::Fido);
     }
 }

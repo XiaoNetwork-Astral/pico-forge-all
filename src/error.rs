@@ -22,6 +22,17 @@ pub enum PFError {
     Device(String),
 }
 
+impl PFError {
+    /// Text shown to the user. `NoDevice` is translated; other errors keep their
+    /// diagnostic text (`Display`), which stays English for logs.
+    pub fn user_message(&self) -> String {
+        match self {
+            PFError::NoDevice => crate::i18n::tr("No device found").to_string(),
+            other => other.to_string(),
+        }
+    }
+}
+
 impl serde::Serialize for PFError {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
@@ -32,7 +43,7 @@ impl serde::Serialize for PFError {
         match self {
             PFError::NoDevice => {
                 state.serialize_field("type", "NoDevice")?;
-                state.serialize_field("message", "No device found")?;
+                state.serialize_field("message", crate::i18n::tr("No device found"))?;
             }
             PFError::Pcsc(err) => {
                 state.serialize_field("type", "Pcsc")?;

@@ -15,7 +15,8 @@ use crate::ui::screens::{
     backup::BackupViewModel, config::ConfigViewModel, home::HomeViewModel, lock::LockViewModel,
     offboard::OffboardEvent, offboard::OffboardViewModel, openpgp::OpenPgpEvent,
     openpgp::OpenPgpViewModel, passkeys::PasskeysEvent, passkeys::PasskeysViewModel, piv::PivEvent,
-    piv::PivViewModel, security::SecurityViewModel, slots::SlotsEvent, slots::SlotsViewModel,
+    piv::PivViewModel, security::SecurityEvent, security::SecurityViewModel, slots::SlotsEvent,
+    slots::SlotsViewModel,
 };
 use gpui::prelude::*;
 use gpui::*;
@@ -353,7 +354,31 @@ impl Render for ApplicationRoot {
                 }
                 Destination::Security => {
                     let view = self.views_store.security.get_or_insert_with(|| {
-                        cx.new(|cx| SecurityViewModel::new(window, cx, &self.models))
+                        let view = cx.new(|cx| SecurityViewModel::new(window, cx, &self.models));
+                        // The screen is cached for the session; leaving it drops the cache,
+                        // so the entry warning is shown again on the next visit.
+                        crate::ui::screens::security::view_model::show_entry_warning(
+                            view.downgrade(),
+                            window,
+                            cx,
+                        );
+                        cx.subscribe_in(
+                            &view,
+                            window,
+                            |this: &mut Self, _, event: &SecurityEvent, _window, cx| match event {
+                                SecurityEvent::Leave => {
+                                    this.views_store.security = None;
+                                    this.active_destination = Destination::Home;
+                                    this.sidebar.update(cx, |s, cx| {
+                                        s.set_active_destination(Destination::Home);
+                                        cx.notify();
+                                    });
+                                    cx.notify();
+                                }
+                            },
+                        )
+                        .detach();
+                        view
                     });
                     view.clone().into_any_element()
                 }

@@ -1,8 +1,10 @@
 //! Audit controls, compact event list, and verification status.
 use super::presentation::{event_detail, event_title};
 use super::view_model::AuditViewModel;
-use crate::ui::components::{button::standard, card::Card, information, page_view::PageView};
-use crate::ui::models::device::audit;
+use crate::ui::components::{
+    administrator, button::standard, card::Card, information, page_view::PageView,
+};
+use crate::ui::models::device::{LinkState, audit};
 use gpui::*;
 use gpui_component::{
     ActiveTheme, Disableable, Icon, StyledExt, Theme, h_flex, switch::Switch, v_flex,
@@ -257,6 +259,33 @@ impl Render for AuditViewModel {
                 .child(div().font_semibold().child(heading))
                 .child(body);
             return PageView::build(TITLE, SUBTITLE, empty, cx.theme()).into_any_element();
+        }
+        // The journal is a FIDO HID command; without administrator rights it cannot be
+        // reached, so show the same prompt and restart action as the FIDO cards.
+        if self.device.read(cx).link(administrator::required(cx))
+            == Some(LinkState::RescueNeedsAdmin)
+        {
+            let theme = cx.theme().clone();
+            let admin = v_flex()
+                .items_center()
+                .justify_center()
+                .h_64()
+                .gap_3()
+                .border_1()
+                .border_color(theme.border)
+                .rounded_xl()
+                .child(
+                    div()
+                        .text_color(theme.muted_foreground)
+                        .child(crate::i18n::tr(
+                            "FIDO features require running as administrator",
+                        )),
+                )
+                .child(administrator::restart_button(
+                    "administrator-restart-audit",
+                    cx,
+                ));
+            return PageView::build(TITLE, SUBTITLE, admin, &theme).into_any_element();
         }
         let busy = self.loading || self.status_loading;
         let toggle = match self.enabled {

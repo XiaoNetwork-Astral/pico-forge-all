@@ -1,9 +1,13 @@
 //! Attestation screen rendering.
 
+use crate::ui::components::administrator;
 use crate::ui::components::button::PFButton;
 use crate::ui::components::card::Card;
 use crate::ui::components::page_view::PageView;
-use crate::ui::screens::attestation::view_model::AttestationViewModel;
+use crate::ui::models::device::LinkState;
+use crate::ui::screens::attestation::view_model::{
+    AttestationViewModel, StatusView, can_import, status_view,
+};
 use gpui::*;
 use gpui_component::button::{Button, ButtonCustomVariant, ButtonVariants};
 use gpui_component::{ActiveTheme, Disableable, Icon, StyledExt, Theme, h_flex, v_flex};
@@ -69,8 +73,10 @@ impl Render for AttestationViewModel {
                 .into_any_element();
         }
 
-        let status = self.status.clone();
-        let installed = status.as_ref().map(|s| s.installed).unwrap_or(false);
+        let admin_required = self.device.read(cx).link(administrator::required(cx))
+            == Some(LinkState::RescueNeedsAdmin);
+        let state = status_view(admin_required, self.status.as_ref(), self.error.as_deref());
+        let installed = matches!(state, StatusView::Loaded(s) if s.installed);
         let theme = cx.theme();
 
         let refresh_btn = Button::new("att-refresh")
@@ -91,7 +97,7 @@ impl Render for AttestationViewModel {
         })
         .id("att-import")
         .with_colors(rgb(0x222225), rgb(0x2a2a2d), rgb(0x333336))
-        .disabled(self.loading)
+        .disabled(!can_import(self.loading, &state))
         .on_click(cx.listener(|this, _, window, cx| this.open_import(window, cx)));
         let clear_btn = Button::new("att-clear")
             .label(crate::i18n::tr("Remove"))
@@ -100,8 +106,33 @@ impl Render for AttestationViewModel {
             .on_click(cx.listener(|this, _, window, cx| this.open_clear(window, cx)));
 
         let status_card = {
-            let body = match &status {
-                Some(s) => {
+            let body = match state {
+                StatusView::AdminRequired => v_flex()
+                    .gap_3()
+                    .child(div().text_sm().text_color(theme.muted_foreground).child(
+                        crate::i18n::tr("FIDO features require running as administrator"),
+                    ))
+                    .child(administrator::restart_button(
+                        "administrator-restart-attestation",
+                        cx,
+                    ))
+                    .into_any_element(),
+                StatusView::Failed(error) => v_flex()
+                    .gap_1()
+                    .child(
+                        div()
+                            .text_sm()
+                            .font_semibold()
+                            .child(crate::i18n::tr("Could not read attestation status")),
+                    )
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(theme.muted_foreground)
+                            .child(error.to_string()),
+                    )
+                    .into_any_element(),
+                StatusView::Loaded(s) => {
                     let mut col = crate::ui::components::information::grid()
                         .child(crate::ui::components::information::field(
                             crate::i18n::tr("Organisation keychain"),
@@ -136,7 +167,7 @@ impl Render for AttestationViewModel {
                     }
                     col.into_any_element()
                 }
-                None => div()
+                StatusView::Reading => div()
                     .text_sm()
                     .text_color(theme.muted_foreground)
                     .child(crate::i18n::tr("Reading attestation state…"))

@@ -307,8 +307,7 @@ impl Render for OffboardViewModel {
         let selected = self.inputs[1].read(cx).text().to_string();
         let target = h_flex()
             .gap_2()
-            .child(Input::new(&self.inputs[1]).flex_1().disabled(self.loading))
-            .child(self.button("info", crate::i18n::tr("Read device"), cx));
+            .child(Input::new(&self.inputs[1]).flex_1().disabled(self.loading));
         let mut details = information::grid();
         if let Some(s) = status.filter(|s| s.info.serial.eq_ignore_ascii_case(selected.trim())) {
             for (label, value) in [
@@ -317,10 +316,10 @@ impl Render for OffboardViewModel {
                 (crate::i18n::tr("Version"), s.info.firmware_version),
                 (
                     crate::i18n::tr("Secure Boot"),
-                    if s.secure_boot {
-                        crate::i18n::tr("Enabled")
-                    } else {
-                        crate::i18n::tr("Disabled")
+                    match s.secure_boot {
+                        Some(true) => crate::i18n::tr("Enabled"),
+                        Some(false) => crate::i18n::tr("Disabled"),
+                        None => crate::i18n::tr("Unknown"),
                     }
                     .into(),
                 ),
@@ -328,18 +327,30 @@ impl Render for OffboardViewModel {
                     crate::i18n::tr("Manufacturer"),
                     s.info
                         .manufacturer
-                        .unwrap_or_else(|| crate::i18n::tr("Unavailable").into()),
+                        .unwrap_or_else(|| crate::i18n::tr("Unknown").into()),
                 ),
-                (crate::i18n::tr("Product"), s.config.product_name),
+                (crate::i18n::tr("Product Name"), s.config.product_name),
             ] {
                 details = details.child(information::field(label, value, cx.theme()));
             }
         } else {
             details = details.child(
-                div()
-                    .text_sm()
-                    .text_color(cx.theme().muted_foreground)
-                    .child(crate::i18n::tr("Device information unavailable")),
+                v_flex()
+                    .gap_1()
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(crate::i18n::tr("Device information unavailable")),
+                    )
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(crate::i18n::tr(
+                                "Device information can only be read in normal mode. If the device is in update (BOOTSEL) mode, switch it to normal mode and refresh.",
+                            )),
+                    ),
             );
         }
         let device = Card::new()

@@ -247,7 +247,7 @@ impl Render for OpenPgpViewModel {
                         .child(kv(crate::i18n::tr("Serial"), serial, theme))
                         .child(kv(crate::i18n::tr("Name"), field(&i.name), theme))
                         .child(kv(crate::i18n::tr("Login"), field(&i.login), theme))
-                        .child(kv("URL", field(&i.url), theme))
+                        .child(kv(crate::i18n::tr("URL"), field(&i.url), theme))
                         .child(kv(
                             crate::i18n::tr("PIN tries (user / reset / admin)"),
                             format!("{} / {} / {}", i.pw1_retries, i.rc_retries, i.pw3_retries),

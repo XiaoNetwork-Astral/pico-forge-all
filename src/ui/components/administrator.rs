@@ -46,7 +46,7 @@ pub fn show_startup_prompt(window: &mut Window, cx: &mut App) {
             .border_color(rgb(0xfbbf24))
             .width(px(560.).min(window.viewport_size().width - px(48.)))
             .overlay_closable(false)
-            .child(crate::i18n::tr("PicoForge All is not running as administrator. Some device information may be unavailable."))
+            .child(crate::i18n::tr("PicoForge All is not running as administrator. FIDO2 features (passkeys, FIDO PIN and FIDO configuration) may be unavailable on this device."))
             .footer(|_, _, _, cx| vec![
                 super::button::standard("continue-without-administrator", cx)
                     .label(crate::i18n::tr("Continue without administrator"))

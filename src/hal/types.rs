@@ -127,14 +127,19 @@ pub struct FullDeviceStatus {
     pub info: DeviceInfo,
     /// Full device configuration (USB descriptors, LED, touch, crypto).
     pub config: AppConfig,
-    /// Whether secure boot is enabled on the device.
-    pub secure_boot: bool,
+    /// Whether secure boot is enabled. `None` when the channel cannot report it
+    /// (FIDO-only reads), so callers must not treat it as "off".
+    pub secure_boot: Option<bool>,
     /// Whether the device's secure configuration is locked (read-only until reset).
     pub secure_lock: bool,
     /// Protocol channel used for the last successful communication.
     pub method: DeviceMethod,
     /// Detected firmware variant.
     pub firmware_type: FirmwareType,
+    /// Whether the FIDO HID interface contributed to this snapshot. `false` for a
+    /// Rescue-only read, which is what a non-elevated process gets when the FIDO
+    /// interface cannot be opened.
+    pub fido_available: bool,
 }
 
 /// Protocol channel used to communicate with the device.

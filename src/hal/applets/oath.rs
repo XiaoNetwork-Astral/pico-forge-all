@@ -9,7 +9,6 @@
 
 // Full YKOATH surface; the Accounts screen wires most of it, and the rest
 // (rename, bare LIST) is exercised by the inline tests or the follow-up UI.
-#![allow(dead_code)]
 
 use crate::error::PFError;
 use crate::hal::apdu::{Apdu, CLA_ISO, tlv};
@@ -28,13 +27,13 @@ const INS_DELETE: u8 = 0x02;
 const INS_SET_CODE: u8 = 0x03;
 const INS_RESET: u8 = 0x04;
 const INS_RENAME: u8 = 0x05;
-const INS_LIST: u8 = 0xA1;
 const INS_CALCULATE: u8 = 0xA2;
 const INS_VALIDATE: u8 = 0xA3;
 const INS_CALCULATE_ALL: u8 = 0xA4;
 
 // Data-object tags.
 const TAG_NAME: u32 = 0x71;
+#[cfg(test)]
 const TAG_NAME_LIST: u32 = 0x72;
 const TAG_KEY: u32 = 0x73;
 const TAG_CHALLENGE: u32 = 0x74;
@@ -42,7 +41,6 @@ const TAG_RESPONSE_FULL: u32 = 0x75;
 const TAG_RESPONSE_TRUNC: u32 = 0x76;
 const TAG_NO_RESPONSE: u32 = 0x77;
 const TAG_PROPERTY: u32 = 0x78;
-const TAG_VERSION: u32 = 0x79;
 const TAG_IMF: u32 = 0x7A;
 const TAG_TOUCH_RESPONSE: u32 = 0x7C;
 
@@ -66,6 +64,7 @@ impl OathType {
             Self::Totp => 0x20,
         }
     }
+    #[cfg(test)]
     fn from_wire(b: u8) -> Self {
         if b & 0xF0 == 0x10 {
             Self::Hotp
@@ -91,19 +90,12 @@ impl HashAlgo {
             Self::Sha512 => 0x03,
         }
     }
+    #[cfg(test)]
     fn from_wire(b: u8) -> Self {
         match b & 0x0F {
             0x02 => Self::Sha256,
             0x03 => Self::Sha512,
             _ => Self::Sha1,
-        }
-    }
-    /// Label used in `otpauth://` URIs.
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Sha1 => "SHA1",
-            Self::Sha256 => "SHA256",
-            Self::Sha512 => "SHA512",
         }
     }
 }
@@ -148,7 +140,6 @@ pub struct NewCredential {
 /// Applet identity parsed from the SELECT response.
 #[derive(Debug, Clone)]
 pub struct OathInfo {
-    pub version: [u8; 3],
     /// PBKDF2 salt (device id) used to derive the access key.
     pub device_id: Vec<u8>,
     /// SELECT challenge — present only when an access code is set.
@@ -163,14 +154,7 @@ impl OathInfo {
 
 /// Parse the OATH SELECT response.
 pub fn parse_select(resp: &[u8]) -> OathInfo {
-    let mut version = [0u8; 3];
-    if let Some(v) = tlv::find(resp, TAG_VERSION) {
-        for (i, b) in v.iter().take(3).enumerate() {
-            version[i] = *b;
-        }
-    }
     OathInfo {
-        version,
         device_id: tlv::find(resp, TAG_NAME).unwrap_or(&[]).to_vec(),
         challenge: tlv::find(resp, TAG_CHALLENGE).map(|c| c.to_vec()),
     }
@@ -377,13 +361,6 @@ pub fn calculate_all(session: &CcidSession) -> Result<Vec<Account>, PFError> {
     Ok(accounts)
 }
 
-/// Seconds remaining in the current window for a period.
-pub fn seconds_remaining(period: u32) -> u32 {
-    let p = period.max(1);
-    let now = unix_now();
-    p - (now % p as u64) as u32
-}
-
 fn unix_now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -578,6 +555,7 @@ fn url_decode(s: &str) -> String {
 
 /// Parse a bare LIST response into credential ids + kinds (used when a code
 /// isn't needed). `0x72` value = `[type|algo, name…]`.
+#[cfg(test)]
 pub fn parse_list(resp: &[u8]) -> Vec<(String, OathType, HashAlgo)> {
     let mut out = Vec::new();
     for (tag, value) in tlv::TlvIter::new(resp) {
@@ -588,12 +566,6 @@ pub fn parse_list(resp: &[u8]) -> Vec<(String, OathType, HashAlgo)> {
         }
     }
     out
-}
-
-/// LIST every credential id on the device (chained via SEND REMAINING).
-pub fn list(session: &CcidSession) -> Result<Vec<(String, OathType, HashAlgo)>, PFError> {
-    let resp = session.transceive_oath(&Apdu::read(CLA_ISO, INS_LIST, 0, 0, &[]))?;
-    Ok(parse_list(&resp))
 }
 
 #[cfg(test)]

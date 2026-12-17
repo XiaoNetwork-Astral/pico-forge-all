@@ -12,11 +12,10 @@ use crate::ui::screens::hsm::HsmViewModel;
 use crate::ui::screens::{
     about::AboutViewModel, accounts::AccountsEvent, accounts::AccountsViewModel,
     attestation::AttestationEvent, attestation::AttestationViewModel, audit::AuditViewModel,
-    backup::BackupViewModel, config::ConfigViewModel, home::HomeViewModel, lock::LockViewModel,
-    offboard::OffboardEvent, offboard::OffboardViewModel, openpgp::OpenPgpEvent,
-    openpgp::OpenPgpViewModel, passkeys::PasskeysEvent, passkeys::PasskeysViewModel, piv::PivEvent,
-    piv::PivViewModel, security::SecurityEvent, security::SecurityViewModel, slots::SlotsEvent,
-    slots::SlotsViewModel,
+    backup::BackupViewModel, config::ConfigViewModel, firmware::FirmwareViewModel,
+    home::HomeViewModel, lock::LockViewModel, openpgp::OpenPgpEvent, openpgp::OpenPgpViewModel,
+    passkeys::PasskeysEvent, passkeys::PasskeysViewModel, piv::PivEvent, piv::PivViewModel,
+    security::SecurityEvent, security::SecurityViewModel, slots::SlotsEvent, slots::SlotsViewModel,
 };
 use gpui::prelude::*;
 use gpui::*;
@@ -49,7 +48,7 @@ pub struct ViewModelStore {
     pub backup: Option<Entity<BackupViewModel>>,
     pub lock: Option<Entity<LockViewModel>>,
     pub attestation: Option<Entity<AttestationViewModel>>,
-    pub offboard: Option<Entity<OffboardViewModel>>,
+    pub firmware: Option<Entity<FirmwareViewModel>>,
     pub config: Option<Entity<ConfigViewModel>>,
 }
 
@@ -71,7 +70,7 @@ impl ViewModelStore {
             backup: None,
             lock: None,
             attestation: None,
-            offboard: None,
+            firmware: None,
             config: None,
         }
     }
@@ -91,7 +90,7 @@ pub enum Destination {
     Backup,
     Lock,
     Attestation,
-    Offboard,
+    Firmware,
     Configuration,
     Security,
     About,
@@ -329,20 +328,9 @@ impl Render for ApplicationRoot {
                     });
                     view.clone().into_any_element()
                 }
-                Destination::Offboard => {
-                    let view = self.views_store.offboard.get_or_insert_with(|| {
-                        let view = cx.new(|cx| OffboardViewModel::new(window, cx, &self.models));
-                        cx.subscribe_in(
-                            &view,
-                            window,
-                            |_, _, event: &OffboardEvent, window, cx| match event {
-                                OffboardEvent::Notification(msg) => {
-                                    window.push_notification(crate::i18n::text(msg), cx);
-                                }
-                            },
-                        )
-                        .detach();
-                        view
+                Destination::Firmware => {
+                    let view = self.views_store.firmware.get_or_insert_with(|| {
+                        cx.new(|cx| FirmwareViewModel::new(window, cx, &self.models))
                     });
                     view.clone().into_any_element()
                 }
@@ -413,7 +401,7 @@ impl Render for ApplicationRoot {
                 }
             });
 
-        let content_area = if matches!(self.active_destination, Destination::Offboard) {
+        let content_area = if matches!(self.active_destination, Destination::Firmware) {
             content_area.overflow_hidden().into_any_element()
         } else {
             content_area.overflow_y_scrollbar().into_any_element()

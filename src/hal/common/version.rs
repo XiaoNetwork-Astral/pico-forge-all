@@ -6,8 +6,6 @@
 //! are used throughout the HAL to gate feature enablement based on
 //! known firmware compatibility boundaries.
 
-#![allow(dead_code)]
-
 use std::fmt;
 
 /// Parsed firmware version supporting semantic comparison.
@@ -46,14 +44,16 @@ impl FirmwareVersion {
     /// Only major and minor are compared; patch is ignored so that
     /// two-part version strings (e.g. `7.2`) compare correctly with
     /// three-part ones (e.g. `7.2.1`).
+    #[cfg(test)]
     pub fn is_at_least(&self, major: u16, minor: u16) -> bool {
         self.major > major || (self.major == major && self.minor >= minor)
     }
 
     /// Returns `true` when `lo <= self <= hi`.
     ///
-    /// The upper bound is inclusive. Calls [`is_at_least`](Self::is_at_least)
-    /// for the lower bound and performs a symmetric comparison for the upper.
+    /// The upper bound is inclusive. Calls `is_at_least` for the lower bound
+    /// and performs a symmetric comparison for the upper.
+    #[cfg(test)]
     pub fn is_between(&self, lo_major: u16, lo_minor: u16, hi_major: u16, hi_minor: u16) -> bool {
         self.is_at_least(lo_major, lo_minor)
             && (self.major < hi_major || (self.major == hi_major && self.minor <= hi_minor))

@@ -6,6 +6,8 @@
 //! device, does this firmware expose it. Each screen computes an [`AppletGate`]
 //! and, unless [`AppletGate::Ready`], renders the message below.
 
+use crate::ui::models::device::DeviceRepo;
+
 /// Why an applet screen cannot show its content — or `Ready` to proceed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AppletGate {
@@ -19,6 +21,26 @@ pub enum AppletGate {
     Unsupported,
     /// Firmware has this feature, but this client does not implement it yet.
     ClientUnsupported(&'static str),
+}
+
+/// Gate for a CCID applet. `has_features` says whether the firmware exposes the
+/// applet at all; `usb_cap` is its bit in the USB Applications mask; `name` is
+/// shown when the applet is switched off there.
+pub fn ccid_applet_gate(
+    repo: &DeviceRepo,
+    has_features: bool,
+    usb_cap: u16,
+    name: &'static str,
+) -> AppletGate {
+    if !has_features {
+        AppletGate::Unsupported
+    } else if !repo.ccid_on() {
+        AppletGate::CcidOff
+    } else if !repo.applet_enabled(usb_cap) {
+        AppletGate::Disabled(name)
+    } else {
+        AppletGate::Ready
+    }
 }
 
 pub fn empty_state(heading: &str, body: String, theme: &gpui_component::Theme) -> gpui::AnyElement {

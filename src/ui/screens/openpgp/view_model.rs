@@ -3,9 +3,9 @@
 
 use crate::error::PFError;
 use crate::ui::app::AppModels;
-use crate::ui::components::applet_gate::AppletGate;
+use crate::ui::components::applet_gate::{AppletGate, ccid_applet_gate};
 use crate::ui::components::dialog;
-use crate::ui::components::dialog::StatusContent;
+use crate::ui::components::dialog::{DialogContent, StatusContent};
 use crate::ui::components::form::{DefaultSecret, FormErrors};
 use crate::ui::components::form::{select_state, selected_key};
 use crate::ui::models::device::{DeviceEvent, DeviceRepo, USB_CAP_OPENPGP, openpgp};
@@ -61,17 +61,12 @@ impl OpenPgpViewModel {
 
     pub(super) fn gate(&self, cx: &App) -> AppletGate {
         let repo = self.device.read(cx);
-        if repo.status.is_none() {
-            return AppletGate::Unsupported;
-        }
-        match repo.openpgp_features() {
-            None => AppletGate::Unsupported,
-            Some(_) if !repo.ccid_on() => AppletGate::CcidOff,
-            Some(_) if !repo.applet_enabled(USB_CAP_OPENPGP) => {
-                AppletGate::Disabled(crate::i18n::tr("OpenPGP"))
-            }
-            Some(_) => AppletGate::Ready,
-        }
+        ccid_applet_gate(
+            repo,
+            repo.openpgp_features().is_some(),
+            USB_CAP_OPENPGP,
+            crate::i18n::tr("OpenPGP"),
+        )
     }
 
     /// Whether the firmware advertises elliptic-curve keys (else RSA-only).

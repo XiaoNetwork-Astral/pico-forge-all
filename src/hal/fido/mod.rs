@@ -1698,11 +1698,9 @@ pub(crate) fn audit_verify(
         journal,
         signature_ok,
         head_matches,
-        pubkey_hex,
         fingerprint,
+        #[cfg(test)]
         seq_signed,
-        signed_head_hex: hex::encode(&head_signed),
-        signature_hex: hex::encode(&sig),
         expected_match,
     })
 }

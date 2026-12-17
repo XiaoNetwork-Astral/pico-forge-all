@@ -11,8 +11,6 @@
 //! mutual-auth first — SELECT resets the session, so auth and the gated op MUST
 //! run on the same open [`CcidSession`].
 
-#![allow(dead_code)]
-
 use crate::error::PFError;
 use crate::hal::apdu::{Apdu, CLA_CHAIN, CLA_ISO, tlv};
 use crate::hal::transport::ccid::CcidSession;
@@ -67,27 +65,17 @@ pub const ALGO_RSA4096: u8 = 0x16;
 pub const ALGO_ED25519: u8 = 0xE0;
 pub const ALGO_X25519: u8 = 0xE1;
 
-/// Key algorithms offered in the generate wizard (RSA-1024 omitted — weak and
-/// refused under the firmware's fips profile).
-pub const GENERATE_ALGOS: &[u8] = &[
-    ALGO_ECCP256,
-    ALGO_ECCP384,
-    ALGO_ED25519,
-    ALGO_X25519,
-    ALGO_RSA2048,
-    ALGO_RSA3072,
-    ALGO_RSA4096,
-];
-
 // PIN / touch policy + origin.
 pub const PIN_POLICY_DEFAULT: u8 = 0;
+#[cfg(test)]
 pub const PIN_POLICY_NEVER: u8 = 1;
-pub const PIN_POLICY_ONCE: u8 = 2;
+#[cfg(test)]
 pub const PIN_POLICY_ALWAYS: u8 = 3;
 pub const TOUCH_POLICY_DEFAULT: u8 = 0;
+#[cfg(test)]
 pub const TOUCH_POLICY_NEVER: u8 = 1;
+#[cfg(test)]
 pub const TOUCH_POLICY_ALWAYS: u8 = 2;
-pub const TOUCH_POLICY_CACHED: u8 = 3;
 pub const ORIGIN_GENERATED: u8 = 0x01;
 pub const ORIGIN_IMPORTED: u8 = 0x02;
 
@@ -109,8 +97,6 @@ const TAG_TOUCH_POLICY: u32 = 0x0AB;
 pub const DEFAULT_MGM_KEY: [u8; 24] = [
     1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6, 7, 8,
 ];
-pub const DEFAULT_PIN: &str = "123456";
-pub const DEFAULT_PUK: &str = "12345678";
 
 /// A key slot's metadata (from GET METADATA), or `None` when the slot is empty.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

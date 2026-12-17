@@ -4,7 +4,6 @@
 //! binary at compile time. The [`Assets`] struct is registered as a GPUI
 //! `SharedString` source so that components can reference icons by filename.
 
-#[allow(unused)]
 use anyhow::anyhow;
 use gpui::*;
 use rust_embed::RustEmbed;

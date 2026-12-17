@@ -1,5 +1,4 @@
 //! SmartCard-HSM management for the Pico All applet.
-#![allow(dead_code)]
 use crate::error::PFError;
 use crate::hal::apdu::{Apdu, tlv};
 use crate::hal::transport::ccid::CcidSession;
@@ -217,33 +216,45 @@ pub fn next_key_id(files: &[u16]) -> Result<u8, PFError> {
         .ok_or_else(|| error("All HSM key slots are occupied. Delete an unused key first."))
 }
 pub fn generate_auto(pin: &[u8], choice: u8) -> Result<Vec<u8>, PFError> {
-    generate_in_slot(pin, None, choice)
-}
-pub fn generate(pin: &[u8], id: u8, choice: u8) -> Result<Vec<u8>, PFError> {
-    key_id(id)?;
-    generate_in_slot(pin, Some(id), choice)
-}
-fn generate_in_slot(pin: &[u8], requested: Option<u8>, choice: u8) -> Result<Vec<u8>, PFError> {
-    let template = if choice <= 4 {
-        key_template(choice)?
-    } else if choice <= 7 {
-        Vec::new()
-    } else {
-        return Err(error("Invalid algorithm"));
-    };
+    let template = generation_template(choice)?;
     let s = open()?;
     let files = list_files(&s)?;
-    let id = match requested {
-        Some(id) => id,
-        None => next_key_id(&files)?,
-    };
+    let id = next_key_id(&files)?;
+    generate_with_id(&s, pin, &files, id, choice, &template)
+}
+/// Generates into an explicit slot, used by the hardware tests.
+#[cfg(test)]
+pub fn generate(pin: &[u8], id: u8, choice: u8) -> Result<Vec<u8>, PFError> {
+    key_id(id)?;
+    let template = generation_template(choice)?;
+    let s = open()?;
+    let files = list_files(&s)?;
+    generate_with_id(&s, pin, &files, id, choice, &template)
+}
+fn generation_template(choice: u8) -> Result<Vec<u8>, PFError> {
+    if choice <= 4 {
+        key_template(choice)
+    } else if choice <= 7 {
+        Ok(Vec::new())
+    } else {
+        Err(error("Invalid algorithm"))
+    }
+}
+fn generate_with_id(
+    s: &CcidSession,
+    pin: &[u8],
+    files: &[u16],
+    id: u8,
+    choice: u8,
+    template: &[u8],
+) -> Result<Vec<u8>, PFError> {
     // Never overwrite a key as a side effect of generation.
     if files.contains(&(0xCC00 | id as u16)) {
         return Err(error("Key ID is occupied; choose an unused ID"));
     }
-    verify(&s, pin, 0x81)?;
+    verify(s, pin, 0x81)?;
     let cmd = if choice <= 4 {
-        Apdu::read(0, 0x46, id, 0, &template)
+        Apdu::read(0, 0x46, id, 0, template)
     } else {
         Apdu::read(0, 0x48, id, 0xB0 + (choice - 5), &[])
     };
@@ -380,26 +391,38 @@ pub fn wrap_key(pin: &[u8], id: u8) -> Result<Vec<u8>, PFError> {
     s.transceive_full(&Apdu::read(0x80, 0x72, id, 0x92, &[]))
 }
 pub fn unwrap_auto(pin: &[u8], data: &[u8]) -> Result<(), PFError> {
-    unwrap_in_slot(pin, None, data)
+    check_wrapped_len(data)?;
+    let s = open()?;
+    let files = list_files(&s)?;
+    let id = next_key_id(&files)?;
+    unwrap_with_id(&s, pin, &files, id, data)
 }
+/// Imports into an explicit slot, used by the hardware tests.
+#[cfg(test)]
 pub fn unwrap_key(pin: &[u8], id: u8, data: &[u8]) -> Result<(), PFError> {
     key_id(id)?;
-    unwrap_in_slot(pin, Some(id), data)
+    check_wrapped_len(data)?;
+    let s = open()?;
+    let files = list_files(&s)?;
+    unwrap_with_id(&s, pin, &files, id, data)
 }
-fn unwrap_in_slot(pin: &[u8], requested: Option<u8>, data: &[u8]) -> Result<(), PFError> {
+fn check_wrapped_len(data: &[u8]) -> Result<(), PFError> {
     if data.is_empty() || data.len() > 1800 {
         return Err(error("Wrapped key must contain 1 to 1800 bytes"));
     }
-    let s = open()?;
-    let files = list_files(&s)?;
-    let id = match requested {
-        Some(id) => id,
-        None => next_key_id(&files)?,
-    };
+    Ok(())
+}
+fn unwrap_with_id(
+    s: &CcidSession,
+    pin: &[u8],
+    files: &[u16],
+    id: u8,
+    data: &[u8],
+) -> Result<(), PFError> {
     if files.contains(&(0xCC00 | id as u16)) {
         return Err(error("Choose an unused key ID"));
     }
-    verify(&s, pin, 0x81)?;
+    verify(s, pin, 0x81)?;
     s.send_chained(&Apdu::write(0x80, 0x74, id, 0x93, data))?;
     Ok(())
 }

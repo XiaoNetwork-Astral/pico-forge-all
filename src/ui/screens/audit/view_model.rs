@@ -6,7 +6,7 @@ use crate::ui::DialogSubmit;
 use crate::ui::app::AppModels;
 use crate::ui::components::applet_gate::AppletGate;
 use crate::ui::components::dialog;
-use crate::ui::components::dialog::StatusContent;
+use crate::ui::components::dialog::{DialogContent, StatusContent};
 use crate::ui::components::form::{FormErrors, LabeledU8, info_card};
 use crate::ui::models::device::{DeviceEvent, DeviceRepo, FirmwareType, audit};
 use gpui::*;

@@ -20,8 +20,6 @@ use crate::hal::transport::fido::{CTAPHID_CBOR, HidTransport};
 pub struct EnumerateRpResponse {
     pub rp: Value,
     pub rp_id_hash: Vec<u8>,
-    #[allow(dead_code)]
-    pub total_rps: Option<usize>,
 }
 
 /// Response from enumerating a credential via credential management.
@@ -29,13 +27,9 @@ pub struct EnumerateRpResponse {
 /// Returned by [`HidTransport::credential_management_enumerate_credentials`].
 /// Each entry represents one credential (public key) registered under an RP.
 #[derive(Debug, Clone)]
-#[allow(dead_code)]
 pub struct EnumerateCredentialResponse {
     pub user: Value,
     pub credential_id: Value,
-    pub public_key: Value,
-    #[allow(dead_code)]
-    pub total_credentials: Option<usize>,
 }
 
 /// Low-level CTAP2 operations implemented on the FIDO HID transport.
@@ -1149,11 +1143,7 @@ impl FidoOperations for HidTransport {
                 total_rps = Some(*t as usize);
             }
 
-            all_rps.push(EnumerateRpResponse {
-                rp,
-                rp_id_hash,
-                total_rps,
-            });
+            all_rps.push(EnumerateRpResponse { rp, rp_id_hash });
         }
 
         // 3. EnumerateRpsGetNextRp (Subcommand 0x03)
@@ -1190,11 +1180,7 @@ impl FidoOperations for HidTransport {
                                 ));
                             }
                         };
-                        all_rps.push(EnumerateRpResponse {
-                            rp,
-                            rp_id_hash,
-                            total_rps,
-                        });
+                        all_rps.push(EnumerateRpResponse { rp, rp_id_hash });
                     }
                 }
                 Err(e) => {
@@ -1298,16 +1284,13 @@ impl FidoOperations for HidTransport {
                         "CredentialId not found in EnumerateCredentialsBegin response".into(),
                     )
                 })?;
-            let public_key = m
-                .get(&Value::Integer(
-                    CredentialMgmtResponseParam::PublicKey as i128,
-                ))
-                .cloned()
-                .ok_or_else(|| {
-                    PFError::Device(
-                        "PublicKey not found in EnumerateCredentialsBegin response".into(),
-                    )
-                })?;
+            // PublicKey must be present; callers do not use its value.
+            m.get(&Value::Integer(
+                CredentialMgmtResponseParam::PublicKey as i128,
+            ))
+            .ok_or_else(|| {
+                PFError::Device("PublicKey not found in EnumerateCredentialsBegin response".into())
+            })?;
             if let Some(Value::Integer(t)) = m.get(&Value::Integer(
                 CredentialMgmtResponseParam::TotalCredentials as i128,
             )) {
@@ -1317,8 +1300,6 @@ impl FidoOperations for HidTransport {
             all_creds.push(EnumerateCredentialResponse {
                 user,
                 credential_id,
-                public_key,
-                total_credentials: total_creds,
             });
         }
 
@@ -1358,9 +1339,8 @@ impl FidoOperations for HidTransport {
                                         .into(),
                                 )
                             })?;
-                        let public_key = m
-                            .get(&Value::Integer(CredentialMgmtResponseParam::PublicKey as i128))
-                            .cloned()
+                        // PublicKey must be present; callers do not use its value.
+                        m.get(&Value::Integer(CredentialMgmtResponseParam::PublicKey as i128))
                             .ok_or_else(|| {
                                 PFError::Device(
                                     "PublicKey not found in EnumerateCredentialsGetNextCredential response"
@@ -1371,8 +1351,6 @@ impl FidoOperations for HidTransport {
                         all_creds.push(EnumerateCredentialResponse {
                             user,
                             credential_id,
-                            public_key,
-                            total_credentials: total_creds,
                         });
                     }
                 }

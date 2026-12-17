@@ -4,9 +4,9 @@
 use crate::error::PFError;
 use crate::i18n::LocalizedPlaceholder;
 use crate::ui::app::AppModels;
-use crate::ui::components::applet_gate::AppletGate;
+use crate::ui::components::applet_gate::{AppletGate, ccid_applet_gate};
 use crate::ui::components::dialog;
-use crate::ui::components::dialog::StatusContent;
+use crate::ui::components::dialog::{DialogContent, StatusContent};
 use crate::ui::components::form::{DefaultSecret, FormErrors};
 use crate::ui::components::form::{LabeledU8, select_state, selected_key};
 use crate::ui::models::device::{DeviceEvent, DeviceRepo, MgmAuth, USB_CAP_PIV, piv};
@@ -189,15 +189,7 @@ impl PivViewModel {
 
     pub(super) fn gate(&self, cx: &App) -> AppletGate {
         let repo = self.device.read(cx);
-        if repo.status.is_none() {
-            return AppletGate::Unsupported;
-        }
-        match repo.piv_features() {
-            None => AppletGate::Unsupported,
-            Some(_) if !repo.ccid_on() => AppletGate::CcidOff,
-            Some(_) if !repo.applet_enabled(USB_CAP_PIV) => AppletGate::Disabled("PIV"),
-            Some(_) => AppletGate::Ready,
-        }
+        ccid_applet_gate(repo, repo.piv_features().is_some(), USB_CAP_PIV, "PIV")
     }
 
     /// The stored management-key algorithm (default AES-192).

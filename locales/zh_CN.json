@@ -970,7 +970,7 @@
   "Pico Keys OpenPGP (2E8A:10FF)": "Pico Keys OpenPGP (2E8A:10FF)",
   "PicoForge": "PicoForge",
   "PicoForge All": "PicoForge All",
-  "PicoForge All is not running as administrator. FIDO2 features (passkeys, FIDO PIN and FIDO configuration) may be unavailable on this device.": "PicoForge All 当前未以管理员身份运行，FIDO2 功能（通行密钥、FIDO PIN 和 FIDO 配置）在本设备上可能不可用",
+  "PicoForge All is not running as administrator. FIDO2 features (passkeys, FIDO PIN and FIDO configuration) may be unavailable on this device.": "PicoForge All 当前未以管理员身份运行，本设备上的 FIDO2 功能（包括通行密钥以及 FIDO PIN 和 FIDO 配置）可能不可用",
   "PicoForge Contributers & BlueFunny": "PicoForge 贡献者与 BlueFunny",
   "Pimoroni (RGB)": "Pimoroni (RGB)",
   "Planned {0} row 0x{1} → 0x{2}": "将 {0} 的 0x{1} 行更新为 0x{2}",

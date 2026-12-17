@@ -4,6 +4,7 @@ use crate::hal::applets::hsm;
 use crate::hal::types::FirmwareType;
 use crate::i18n::LocalizedPlaceholder;
 use crate::ui::app::AppModels;
+use crate::ui::components::dialog::DialogContent;
 use crate::ui::components::{
     applet_gate::{AppletGate, empty_state},
     button::standard,

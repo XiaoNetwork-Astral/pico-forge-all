@@ -1,7 +1,5 @@
 //! Reusable styled button and icon-button components.
 
-#![allow(unused)]
-
 use crate::ui::colors;
 use gpui::Styled;
 use gpui::prelude::*;
@@ -71,34 +69,8 @@ impl PFButton {
         self
     }
 
-    pub fn with_text_color(mut self, color: Rgba) -> Self {
-        self.text_color = Some(color);
-        self
-    }
-
-    pub fn section_header(mut self) -> Self {
-        self.width_full = true;
-        self.centered = false;
-        self
-    }
-
-    pub fn w_full(mut self) -> Self {
-        self.width_full = true;
-        self
-    }
-
-    pub fn centered(mut self) -> Self {
-        self.centered = true;
-        self
-    }
-
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
-        self
-    }
-
-    pub fn small(mut self) -> Self {
-        self.small = true;
         self
     }
 
@@ -109,7 +81,7 @@ impl PFButton {
 }
 
 impl RenderOnce for PFButton {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
         let text = crate::i18n::text(self.text.as_ref());
 
         let mut btn = Button::new(self.id)
@@ -211,29 +183,14 @@ impl PFIconButton {
         self
     }
 
-    pub fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
-        self
-    }
-
     pub fn small(mut self) -> Self {
         self.small = true;
-        self
-    }
-
-    pub fn w_full(mut self) -> Self {
-        self.width_full = true;
-        self
-    }
-
-    pub fn loading(mut self, loading: bool) -> Self {
-        self.loading = loading;
         self
     }
 }
 
 impl RenderOnce for PFIconButton {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
         let text = crate::i18n::text(self.text.as_ref());
         let icon = self.icon;
 

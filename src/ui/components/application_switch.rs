@@ -1,5 +1,5 @@
 //! Feature switches shown on the page that uses them, including when disabled.
-use super::{card::Card, dialog, form::FormErrors};
+use super::{card::Card, dialog, dialog::DialogContent, form::FormErrors};
 use crate::ui::models::device::{
     DeviceMethod, DeviceRepo, USB_CAP_FIDO2, USB_CAP_HSM, USB_CAP_OATH, USB_CAP_OPENPGP,
     USB_CAP_OTP, USB_CAP_PIV, USB_CAP_U2F,

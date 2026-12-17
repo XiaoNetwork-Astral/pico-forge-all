@@ -133,8 +133,6 @@
 //! This module contains the public functions called from [`io`](crate::hal::io):
 //! - `read_device_details()`: Reads full device status via Rescue
 //! - `write_config()`: Writes PHY configuration (VID/PID, LED, curves, etc.)
-//! - `reboot_device()`: Reboots device (normal or BOOTSEL mode)
-//! - `enable_secure_boot()`: Enables secure boot (WIP)
 //! - `read_led_config()` / `write_led_status()`: LED color configuration (RS-Key)
 //! - `read_management_config()` / `write_management_config()`: USB interface config (RS-Key)
 //!
@@ -174,10 +172,6 @@ pub trait RescueOperations {
     fn read_device_details(&self) -> Result<FullDeviceStatus, PFError>;
     /// Write PHY configuration (VID/PID, LED, curves, etc.) via the Rescue applet.
     fn write_config(&self, config: AppConfigInput) -> Result<String, PFError>;
-    /// Reboot the device — either normally or into BOOTSEL (firmware-update) mode.
-    fn reboot_device(&self, to_bootsel: bool) -> Result<String, PFError>;
-    /// Enable or lock secure boot on the device (WIP / firmware-specific).
-    fn enable_secure_boot(&self, lock: bool) -> Result<String, PFError>;
     /// Read LED status configuration from the vendor LED applet (RS-Key only).
     fn read_led_config(&self) -> Result<LedStatusConfig, PFError>;
     /// Write a single LED status (color + brightness) via the LED applet (RS-Key only).
@@ -666,94 +660,6 @@ impl RescueOperations for PcscTransport {
             Err(PFError::Device(format!("Write failed: {:02X?}", rx)))
         }
     }
-
-    /// Reboots the device, optionally entering BOOTSEL (mass storage) mode for firmware updates.
-    ///
-    /// Sends a REBOOT APDU: `80 1F [P1] 00 00` where:
-    /// - `P1 = 0x00` (`RebootParam::Normal`): Reboots into normal FIDO mode
-    /// - `P1 = 0x01` (`RebootParam::Bootsel`): Reboots into BOOTSEL/UF2 bootloader mode
-    ///
-    /// # Arguments
-    /// * `to_bootsel` - If `true`, device enters UF2 bootloader mode for firmware flashing.
-    ///   If `false`, device performs a normal reboot into FIDO mode.
-    ///
-    /// # Returns
-    /// A confirmation string if the reboot command was accepted.
-    ///
-    /// # Errors
-    /// - `PFError::Device` if the APDU fails or returns a non-success status
-    #[allow(dead_code)]
-    fn reboot_device(&self, to_bootsel: bool) -> Result<String, PFError> {
-        let param = if to_bootsel {
-            RebootParam::Bootsel
-        } else {
-            RebootParam::Normal
-        };
-
-        let apdu = [
-            APDU_CLA_PROPRIETARY,
-            RescueInstruction::Reboot as u8,
-            param as u8,
-            P2_UNUSED,
-            0x00,
-        ];
-
-        let mut rx_buf = [0; 256];
-        let rx = self.transmit(&apdu, &mut rx_buf)?;
-
-        if rx.ends_with(&SW_SUCCESS) {
-            Ok("Reboot command sent".into())
-        } else {
-            Err(PFError::Device(format!("Reboot failed: {:02X?}", rx)))
-        }
-    }
-
-    /// Enables or disables secure boot on the device. **UNSTABLE — work in progress.**
-    ///
-    /// Sends a SECURE APDU: `80 1D 00 [LockBool] 00` where:
-    /// - `LockBool = 0x01`: Enable and lock secure boot (irreversible on some firmware)
-    /// - `LockBool = 0x00`: Disable secure boot
-    ///
-    /// Uses pico-fido instruction `INS_SECURE` (0x1D). RS-Key uses `INS_OTP_LOCK` (0x1B)
-    /// for OTP fuse locking, which is a different operation.
-    ///
-    /// # Arguments
-    /// * `lock` - If `true`, enables secure boot with lock (may be irreversible).
-    ///
-    /// # Returns
-    /// A confirmation string if the secure boot command was accepted.
-    ///
-    /// # Errors
-    /// - `PFError::Device` if the APDU fails or returns a non-success status
-    ///
-    /// # Warning
-    /// This function is unstable and may change. Locking secure boot can permanently
-    /// prevent firmware downgrades. Use with caution.
-    #[allow(dead_code)]
-    fn enable_secure_boot(&self, lock: bool) -> Result<String, PFError> {
-        // APDU: 80 1D [KeyIndex] [LockBool] 00
-        // KeyIndex = 0 (Default), LockBool = 1 if true
-        let lock_byte = if lock { 0x01 } else { 0x00 };
-
-        let apdu = [
-            APDU_CLA_PROPRIETARY,
-            RescueInstruction::Secure as u8,
-            0x00, // Boot Key Index (0 = Default)
-            lock_byte as u8,
-            0x00,
-        ];
-
-        let mut rx_buf = [0; 256];
-        let rx = self.transmit(&apdu, &mut rx_buf)?;
-
-        if rx.ends_with(&[0x90, 0x00]) {
-            Ok("Secure Boot Enabled".into())
-        } else {
-            Err(PFError::Device(format!("Secure Boot failed: {:02X?}", rx)))
-        }
-    }
-
-    // --- Vendor/LED Applet (RS-Key) ---
 
     /// Reads the customized LED status configurations from the Vendor/LED applet.
     ///

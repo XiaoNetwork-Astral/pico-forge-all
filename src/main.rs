@@ -48,7 +48,7 @@
 //! - **Configure hardware settings**: USB VID/PID, LED GPIO pins, brightness, touch timeout
 //! - **Manage FIDO2 credentials**: List, delete, and factory-reset passkeys
 //! - **PIN management**: Set, change, and configure minimum PIN length
-//! - **Security features**: Enable/disable secure boot, enterprise attestation
+//! - **Security features**: Enterprise attestation
 //! - **LED customization**: Configure LED colors and behavior for different device states (RS-Key)
 //! - **USB interface management**: Enable/disable FIDO2, OpenPGP, PIV, OATH, OTP applets (RS-Key)
 //! - **Device reboot**: Normal reboot or enter BOOTSEL/UF2 bootloader mode for firmware updates
@@ -319,7 +319,7 @@
 //! │         High-level API: read_device_details()                │
 //! │                         write_config()                       │
 //! │                         get_credentials()                    │
-//! │                         reboot()                             │
+//! │                                                              │
 //! └─────────────────────────────┬────────────────────────────────┘
 //!                               │
 //!              ┌────────────────┴────────────────┐

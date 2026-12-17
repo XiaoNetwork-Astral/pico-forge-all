@@ -9,8 +9,6 @@
 //! Management writes need PW3 (admin) verified on the SAME open session — SELECT
 //! resets verification — so those ops open, VERIFY PW3, then act on one session.
 
-#![allow(dead_code)]
-
 use crate::error::PFError;
 use crate::hal::apdu::{Apdu, CLA_ISO, tlv};
 use crate::hal::transport::ccid::CcidSession;

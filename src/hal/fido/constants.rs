@@ -23,11 +23,10 @@
 //! [FIDO CTAP2 spec]: https://fidoalliance.org/specs/fido-v2.3-ps-20260226/fido-client-to-authenticator-protocol-v2.3-ps-20260226.html
 //! [pico-fido]: https://github.com/polhenarejos/pico-fido
 //! [RS-Key]: https://github.com/TheMaxMur/RS-Key
-#![allow(unused)]
 
 use std::fmt;
 
-pub use crate::hal::common::cose::{CoseAlgorithm, CoseCurve, CoseKeyParam};
+pub use crate::hal::common::cose::CoseAlgorithm;
 
 // ══════════════════════════════════════════════════════════════════════════════
 // CTAP2 STANDARD — FIDO Alliance specification §8.1
@@ -41,6 +40,7 @@ pub use crate::hal::common::cose::{CoseAlgorithm, CoseCurve, CoseKeyParam};
 /// The authenticator dispatches to the corresponding handler based on this byte.
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub enum CtapCommand {
     /// Create a new credential (§11.5.1).
     MakeCredential = 0x01,
@@ -67,6 +67,7 @@ pub enum CtapCommand {
 /// CTAP1/U2F command codes (legacy protocol, U2F Raw Messages spec).
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub enum U2fCommand {
     /// U2F Register command.
     Register = 0x01,
@@ -86,6 +87,7 @@ pub enum U2fCommand {
 /// The `subCommand` field selects which PIN operation to perform.
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub enum ClientPinSubCommand {
     /// Get remaining PIN attempts.
     GetPinRetries = 0x01,
@@ -108,6 +110,7 @@ pub enum ClientPinSubCommand {
 /// CBOR map keys for `authenticatorMakeCredential` (§11.5.1).
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub enum MakeCredentialParam {
     /// SHA-256 hash of the client data (required).
     ClientDataHash = 0x01,
@@ -134,6 +137,7 @@ pub enum MakeCredentialParam {
 /// CBOR map keys for `authenticatorGetAssertion` (§11.5.2).
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub enum GetAssertionParam {
     /// Relying party identifier (required).
     RpId = 0x01,
@@ -176,6 +180,7 @@ pub enum ClientPinParam {
 /// CBOR map keys for `authenticatorClientPIN` response body (§11.5.4).
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub enum ClientPinResponseParam {
     /// Authenticator's ECDH public key (COSE_Key).
     KeyAgreement = 0x01,
@@ -206,6 +211,7 @@ pub enum ConfigParam {
 /// Sub-commands for `authenticatorConfig` (§11.5.10).
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub enum ConfigSubCommand {
     /// Enable enterprise attestation for this authenticator.
     EnableEnterpriseAttestation = 0x01,
@@ -220,6 +226,7 @@ pub enum ConfigSubCommand {
 /// Sub-commands for `authenticatorCredentialManagement` (§11.5.8).
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub enum CredentialMgmtSubCommand {
     /// Get total credential/RP counts and remaining space.
     GetCredsMetadata = 0x01,
@@ -274,6 +281,7 @@ pub enum CredentialMgmtResponseParam {
 /// Sub-command parameters for `authenticatorConfig` (§11.5.10).
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub enum ConfigSubCommandParam {
     /// New minimum PIN length.
     NewMinPinLength = 0x01,
@@ -286,6 +294,7 @@ pub enum ConfigSubCommandParam {
 /// Control byte for U2F Authenticate (check-only vs. enforce presence).
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub enum AuthenticateControl {
     /// Require user presence test.
     EnforceUserPresence = 0x03,
@@ -295,11 +304,11 @@ pub enum AuthenticateControl {
 
 // ── Bitflags (§11.3.2, §11.5.x) ────────────────────────────────────────────
 
-/// Permission bits for `getPinUvAuthTokenUsingPinWithPermissions` (§11.5.4.1).
-///
-/// The platform requests specific permissions when obtaining a PIN/UV token.
-/// The authenticator gates access to sensitive operations behind these flags.
 bitflags::bitflags! {
+    /// Permission bits for `getPinUvAuthTokenUsingPinWithPermissions` (§11.5.4.1).
+    ///
+    /// The platform requests specific permissions when obtaining a PIN/UV token.
+    /// The authenticator gates access to sensitive operations behind these flags.
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub struct PinUvAuthTokenPermissions: u8 {
         /// Permission to create credentials (MakeCredential).
@@ -319,10 +328,10 @@ bitflags::bitflags! {
     }
 }
 
-/// Flags byte in CTAP2 response messages (§11.3.2).
-///
-/// Indicates the authenticator's state after processing a command.
 bitflags::bitflags! {
+    /// Flags byte in CTAP2 response messages (§11.3.2).
+    ///
+    /// Indicates the authenticator's state after processing a command.
     pub struct AuthenticatorFlags: u8 {
         /// User presence was tested and confirmed.
         const USER_PRESENT = 0x01;
@@ -335,8 +344,8 @@ bitflags::bitflags! {
     }
 }
 
-/// Options that can be passed in `MakeCredential` or `GetAssertion` (§11.5.1/2).
 bitflags::bitflags! {
+    /// Options that can be passed in `MakeCredential` or `GetAssertion` (§11.5.1/2).
     pub struct AuthenticatorOptions: u8 {
         /// Request enterprise attestation (MakeCredential only).
         const ENTERPRISE_ATTESTATION = 0x01;
@@ -353,6 +362,7 @@ bitflags::bitflags! {
 /// status code is non-zero. Negative status indicates an error.
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub enum Ctap2Error {
     /// Operation completed successfully.
     Success = 0x00,
@@ -454,6 +464,7 @@ pub enum Ctap2Error {
 /// 64-bit sub-command IDs) — this enum does NOT apply to RS-Key.
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub enum VendorCommand {
     /// Encrypted backup / restore operations.
     Backup = 0x01,
@@ -604,6 +615,7 @@ impl fmt::Display for VendorConfigCommand {
 /// CBOR map keys for pico-fido vendor prototype commands.
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub enum VendorParam {
     /// Vendor command identifier (64-bit).
     VendorCommand = 0x01,
@@ -618,6 +630,7 @@ pub enum VendorParam {
 /// Sub-parameter keys inside vendor prototype payloads.
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub enum VendorSubParam {
     /// Raw vendor parameter value.
     VendorParam = 0x01,
@@ -632,6 +645,7 @@ pub enum VendorSubParam {
 /// Backup sub-commands (encrypted backup/restore).
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub enum BackupSubCommand {
     /// Export an encrypted backup blob.
     GetEncryptedBackup = 0x01,
@@ -642,6 +656,7 @@ pub enum BackupSubCommand {
 /// Manage Security Environment sub-commands.
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub enum MseSubCommand {
     /// Perform ECDH key agreement for secure channel setup.
     KeyAgreement = 0x01,
@@ -674,6 +689,7 @@ pub enum MemorySubCommand {
 /// Response keys for `Memory::GetStats`.
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub enum MemoryResponseKey {
     /// Free space in bytes.
     FreeSpace = 0x01,
@@ -779,37 +795,53 @@ pub const RSKEY_CFG_TARGET_LED: u8 = 0x02;
 // ══════════════════════════════════════════════════════════════════════════════
 
 /// Size of the relying party identifier hash (SHA-256).
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub const CTAP_APPID_SIZE: usize = 32;
 /// Size of the challenge hash (SHA-256).
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub const CTAP_CHAL_SIZE: usize = 32;
 /// Size of an EC public key coordinate (P-256).
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub const CTAP_EC_KEY_SIZE: usize = 32;
 /// Size of an uncompressed EC public key point (0x04 + X + Y).
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub const CTAP_EC_POINT_SIZE: usize = 65;
 /// Maximum key handle size stored on the device.
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub const CTAP_MAX_KH_SIZE: usize = 128;
 /// Default key handle length for credential serialization.
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub const KEY_HANDLE_LEN: usize = 64;
 /// Maximum EC signature size (DER-encoded).
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub const CTAP_MAX_EC_SIG_SIZE: usize = 72;
 /// Size of the transaction counter field.
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub const CTAP_CTR_SIZE: usize = 4;
 
 /// Maximum number of PIN entry attempts before lockout.
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub const MAX_PIN_RETRIES: u8 = 8;
 /// Maximum credentials returned in a single `GetAssertion` response.
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub const MAX_CREDENTIAL_COUNT_IN_LIST: usize = 16;
 /// Maximum credential ID length in bytes.
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub const MAX_CRED_ID_LENGTH: usize = 1024;
 /// Maximum number of discoverable (resident) credentials.
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub const MAX_RESIDENT_CREDENTIALS: usize = 256;
 /// Maximum length of a credential blob extension.
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub const MAX_CREDBLOB_LENGTH: usize = 128;
 /// Maximum CTAP2 message size in bytes.
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub const MAX_MSG_SIZE: usize = 1024;
 /// Maximum fragment size (message size minus CTAPHID header).
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub const MAX_FRAGMENT_LENGTH: usize = MAX_MSG_SIZE - 64;
 /// Maximum large blob array size in bytes.
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub const MAX_LARGE_BLOB_SIZE: usize = 2048;
 
 /// Default AAGUID for pico-fido firmware.
@@ -817,6 +849,7 @@ pub const MAX_LARGE_BLOB_SIZE: usize = 2048;
 /// Used to identify the authenticator model. Compare against
 /// [`super::super::types::PICOFIDO_AAGUID`] or
 /// [`super::super::types::RSKEY_AAGUID`] to determine firmware type.
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub const AAGUID: [u8; 16] = [
     0x89, 0xFB, 0x94, 0xB7, 0x06, 0xC9, 0x36, 0x73, 0x9B, 0x7E, 0x30, 0x52, 0x6D, 0x96, 0x81, 0x45,
 ];
@@ -824,6 +857,7 @@ pub const AAGUID: [u8; 16] = [
 /// CTAP 2.1 GetInfo response map keys (§11.5.3).
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "CTAP2 spec table, kept for reference")]
 pub enum Ctap2GetInfoKey {
     Versions = 0x01,
     Extensions = 0x02,
@@ -840,6 +874,7 @@ pub enum Ctap2GetInfoKey {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hal::common::cose::CoseCurve;
 
     // ── CTAP2 command codes ──────────────────────────────────────────────────
     // Reference: pico-fido src/fido/ctap.h: #define CTAP_MAKE_CREDENTIAL 0x01

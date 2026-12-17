@@ -4,7 +4,7 @@ use crate::i18n::LocalizedPlaceholder;
 use crate::ui::app::AppModels;
 use crate::ui::components::dialog;
 use crate::ui::components::dialog::{
-    ChangePinContent, ConfirmContent, PinPromptContent, SetPinContent, StatusContent,
+    ChangePinContent, ConfirmContent, DialogContent, PinPromptContent, SetPinContent, StatusContent,
 };
 use crate::ui::models::device::{DeviceEvent, DeviceRepo, StoredCredential};
 use gpui::*;

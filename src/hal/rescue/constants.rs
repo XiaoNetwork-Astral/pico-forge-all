@@ -48,7 +48,6 @@
 //! - **Management Applet** (Yubico-compatible): Read/write device configuration
 //!
 //! These applets are only available in RS-Key firmware, not in pico-fido.
-#![allow(unused)]
 
 // use serde::{Deserialize, Serialize};
 // use std::fmt;
@@ -71,18 +70,21 @@ pub const APDU_CLA_PROPRIETARY: u8 = 0x80;
 ///
 /// The SELECT command (INS 0xA4) is used to select an application or file
 /// on the device by its Application Identifier (AID).
+#[allow(dead_code, reason = "RS-Key wire table, kept for reference")]
 pub const APDU_INS_SELECT: u8 = 0xA4;
 
 /// SELECT P1 parameter: Select by DF name (Application Identifier).
 ///
 /// When P1 = 0x04, the command selects an application using its AID
 /// (Application Identifier) in the data field.
+#[allow(dead_code, reason = "RS-Key wire table, kept for reference")]
 pub const APDU_P1_SELECT_BY_DF_NAME: u8 = 0x04;
 
 /// SELECT P2 parameter: Return File Control Information (FCI).
 ///
 /// When P2 = 0x04, the device returns FCI template containing
 /// application metadata (AID, label, etc.) after selection.
+#[allow(dead_code, reason = "RS-Key wire table, kept for reference")]
 pub const APDU_P2_RETURN_FCI: u8 = 0x04;
 
 /// ISO 7816-4 status word for successful command execution.
@@ -111,6 +113,7 @@ pub const RESCUE_AID: &[u8] = &[0xA0, 0x58, 0x3F, 0xC1, 0x9B, 0x7E, 0x4F, 0x21];
 /// Each instruction has specific P1/P2 parameters and data field requirements.
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "RS-Key wire table, kept for reference")]
 pub enum RescueInstruction {
     /// Cryptographic operations: sign data, get public key, upload certificate.
     ///
@@ -177,6 +180,7 @@ pub enum WriteParam {
 /// These parameters determine the cryptographic operation to perform.
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "RS-Key wire table, kept for reference")]
 pub enum SignParam {
     /// Sign data using the device's attestation key.
     ///
@@ -200,6 +204,7 @@ pub enum SignParam {
 /// These parameters determine the reboot mode.
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "RS-Key wire table, kept for reference")]
 pub enum RebootParam {
     /// Normal reboot: restart the current firmware.
     Normal = 0x00,
@@ -215,6 +220,7 @@ pub enum RebootParam {
 /// These parameters determine the lock state.
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[allow(dead_code, reason = "RS-Key wire table, kept for reference")]
 pub enum SecureLockParam {
     /// Unlock the device: allow PHY configuration commands.
     #[default]
@@ -347,17 +353,17 @@ impl PhyTag {
     }
 }
 
-/// Device configuration options bitflags.
-///
-/// These flags control device behavior and capabilities. They are stored
-/// in the PHY configuration under tag `0x06` (Opts).
-///
-/// This bitflags type is shared between pico-fido and RS-Key firmware.
-///
-/// References:
-/// - [pico-fido](https://github.com/polhenarejos/pico-fido) `src/fs/phy.h`
-/// - [RS-Key](https://github.com/TheMaxMur/RS-Key) `crates/rsk-rescue/src/phy.rs`
 bitflags::bitflags! {
+    /// Device configuration options bitflags.
+    ///
+    /// These flags control device behavior and capabilities. They are stored
+    /// in the PHY configuration under tag `0x06` (Opts).
+    ///
+    /// This bitflags type is shared between pico-fido and RS-Key firmware.
+    ///
+    /// References:
+    /// - [pico-fido](https://github.com/polhenarejos/pico-fido) `src/fs/phy.h`
+    /// - [RS-Key](https://github.com/TheMaxMur/RS-Key) `crates/rsk-rescue/src/phy.rs`
     pub struct RescueOptions: u16 {
         /// Windows Compatible ID (WCID) support.
         ///
@@ -386,17 +392,17 @@ bitflags::bitflags! {
     }
 }
 
-/// Enabled cryptographic curves bitflags.
-///
-/// These flags define which elliptic curves are available for
-/// cryptographic operations (ECDH, ECDSA, etc.).
-///
-/// This bitflags type is shared between pico-fido and RS-Key firmware.
-///
-/// References:
-/// - [pico-fido](https://github.com/polhenarejos/pico-fido) `src/fs/phy.h`
-/// - [RS-Key](https://github.com/TheMaxMur/RS-Key) `crates/rsk-rescue/src/phy.rs`
 bitflags::bitflags! {
+    /// Enabled cryptographic curves bitflags.
+    ///
+    /// These flags define which elliptic curves are available for
+    /// cryptographic operations (ECDH, ECDSA, etc.).
+    ///
+    /// This bitflags type is shared between pico-fido and RS-Key firmware.
+    ///
+    /// References:
+    /// - [pico-fido](https://github.com/polhenarejos/pico-fido) `src/fs/phy.h`
+    /// - [RS-Key](https://github.com/TheMaxMur/RS-Key) `crates/rsk-rescue/src/phy.rs`
     pub struct RescueCurves: u32 {
         /// SECP256R1 curve (NIST P-256).
         const SECP256R1 = 0x01;
@@ -426,17 +432,17 @@ bitflags::bitflags! {
     }
 }
 
-/// Enabled USB interfaces bitflags.
-///
-/// These flags define which USB interfaces are active on the device.
-/// Multiple interfaces can be enabled simultaneously.
-///
-/// This bitflags type is shared between pico-fido and RS-Key firmware.
-///
-/// References:
-/// - [pico-fido](https://github.com/polhenarejos/pico-fido) `src/fs/phy.h`
-/// - [RS-Key](https://github.com/TheMaxMur/RS-Key) `crates/rsk-rescue/src/phy.rs`
 bitflags::bitflags! {
+    /// Enabled USB interfaces bitflags.
+    ///
+    /// These flags define which USB interfaces are active on the device.
+    /// Multiple interfaces can be enabled simultaneously.
+    ///
+    /// This bitflags type is shared between pico-fido and RS-Key firmware.
+    ///
+    /// References:
+    /// - [pico-fido](https://github.com/polhenarejos/pico-fido) `src/fs/phy.h`
+    /// - [RS-Key](https://github.com/TheMaxMur/RS-Key) `crates/rsk-rescue/src/phy.rs`
     pub struct UsbInterfaces: u8 {
         /// CCID interface (smart card reader).
         ///
@@ -571,23 +577,6 @@ impl LedColor {
             Self::White => "White",
         }
     }
-
-    /// Get all available LED colors.
-    ///
-    /// Returns a slice of all `LedColor` variants in order.
-    /// Useful for populating UI dropdowns or color pickers.
-    pub fn all() -> &'static [Self] {
-        &[
-            Self::Off,
-            Self::Red,
-            Self::Green,
-            Self::Blue,
-            Self::Yellow,
-            Self::Magenta,
-            Self::Cyan,
-            Self::White,
-        ]
-    }
 }
 
 /// LED status indicator definitions.
@@ -596,6 +585,7 @@ impl LedColor {
 /// Each status can have a different color for visual feedback.
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code, reason = "RS-Key wire table, kept for reference")]
 pub enum LedStatus {
     /// Idle state: device is waiting for user interaction.
     ///
@@ -620,29 +610,6 @@ pub enum LedStatus {
     /// Shows a brief color pattern during the boot sequence
     /// to indicate successful initialization.
     Boot = 3,
-}
-
-impl LedStatus {
-    /// Get a human-readable label for the status.
-    ///
-    /// Returns a static string like "Idle", "Processing", etc.
-    /// Used for display in the UI.
-    pub fn label(&self) -> &'static str {
-        match self {
-            Self::Idle => "Idle",
-            Self::Processing => "Processing",
-            Self::Touch => "Touch",
-            Self::Boot => "Boot",
-        }
-    }
-
-    /// Get all available LED statuses.
-    ///
-    /// Returns a slice of all `LedStatus` variants in order.
-    /// Useful for populating UI dropdowns or status lists.
-    pub fn all() -> &'static [Self] {
-        &[Self::Idle, Self::Processing, Self::Touch, Self::Boot]
-    }
 }
 
 // --- 5. Management Applet (Yubico-compatible, RS-Key) ---
@@ -686,6 +653,7 @@ pub const MGMT_TAG_USB_SUPPORTED: u8 = 0x01;
 /// TLV tag for device serial number.
 ///
 /// Value: 32-bit unsigned integer representing the device serial.
+#[allow(dead_code, reason = "RS-Key wire table, kept for reference")]
 pub const MGMT_TAG_SERIAL: u8 = 0x02;
 
 /// TLV tag for enabled USB interfaces.
@@ -696,22 +664,26 @@ pub const MGMT_TAG_USB_ENABLED: u8 = 0x03;
 /// TLV tag for device form factor.
 ///
 /// Value: Device form factor identifier (e.g., USB key, NFC, etc.).
+#[allow(dead_code, reason = "RS-Key wire table, kept for reference")]
 pub const MGMT_TAG_FORM_FACTOR: u8 = 0x04;
 
 /// TLV tag for firmware version.
 ///
 /// Value: Firmware version number (major.minor.patch encoded as integer).
+#[allow(dead_code, reason = "RS-Key wire table, kept for reference")]
 pub const MGMT_TAG_VERSION: u8 = 0x05;
 
 /// TLV tag for device flags.
 ///
 /// Value: Bitmask of device flags (e.g., FIPS compliance, etc.).
+#[allow(dead_code, reason = "RS-Key wire table, kept for reference")]
 pub const MGMT_TAG_DEVICE_FLAGS: u8 = 0x08;
 
 /// TLV tag for configuration lock state.
 ///
 /// Value: `true` if configuration is locked, `false` otherwise.
 /// When locked, `WriteConfig` commands are rejected.
+#[allow(dead_code, reason = "RS-Key wire table, kept for reference")]
 pub const MGMT_TAG_CONFIG_LOCK: u8 = 0x0A;
 
 /// USB capability: OTP (One-Time Password) interface.

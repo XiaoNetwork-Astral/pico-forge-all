@@ -1,7 +1,5 @@
 //! Reusable card component for grouping related content with an optional header.
 
-#![allow(unused)]
-
 use gpui::*;
 use gpui_component::{ActiveTheme, Icon, Theme, h_flex, v_flex};
 

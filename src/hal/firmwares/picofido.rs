@@ -7,7 +7,6 @@
 
 use crate::hal::common::FirmwareVersion;
 use crate::hal::firmwares::FirmwareTrait;
-use crate::hal::types::FirmwareType;
 
 /// Firmware implementation for pico-fido / pico-keys-sdk devices.
 ///
@@ -39,14 +38,6 @@ impl PicoFidoFirmware {
 }
 
 impl FirmwareTrait for PicoFidoFirmware {
-    fn firmware_type(&self) -> FirmwareType {
-        FirmwareType::PicoFido
-    }
-
-    fn version(&self) -> &FirmwareVersion {
-        &self.version
-    }
-
     fn supports_legacy_fido_hardware_config(&self) -> bool {
         self.has_legacy_vendor
             || self.version.major < 7
@@ -59,9 +50,5 @@ impl FirmwareTrait for PicoFidoFirmware {
 
     fn supports_rs_key_vendor_command(&self) -> bool {
         false
-    }
-
-    fn supports_rescue_channel(&self) -> bool {
-        true
     }
 }

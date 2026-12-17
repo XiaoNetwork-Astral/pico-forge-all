@@ -11,7 +11,6 @@
 //! already cover all four slot types the device may hold.
 
 // Some frame builders / calculate are a staged surface; not all are UI-wired yet.
-#![allow(dead_code)]
 
 use crate::error::PFError;
 use crate::hal::apdu::{Apdu, CLA_ISO, tlv};
@@ -40,11 +39,9 @@ const OFF_UID: usize = 16;
 const OFF_AES_KEY: usize = 22;
 const OFF_ACC_CODE: usize = 38;
 const OFF_FIXED_SIZE: usize = 44;
-const OFF_EXT_FLAGS: usize = 45;
 const OFF_TKT_FLAGS: usize = 46;
 const OFF_CFG_FLAGS: usize = 47;
 const CONFIG_SIZE: usize = 52;
-const ACC_CODE_SIZE: usize = 6;
 const SECRET_LEN: usize = 20;
 
 // Ticket (TKT) flags.

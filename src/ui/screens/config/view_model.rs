@@ -3,7 +3,7 @@
 use crate::hal::types::{AppConfig, RescueCurves};
 use crate::i18n::LocalizedPlaceholder;
 use crate::ui::app::AppModels;
-use crate::ui::components::dialog::PinPromptContent;
+use crate::ui::components::dialog::{DialogContent, PinPromptContent};
 use crate::ui::components::{dialog, dialog::StatusContent};
 use crate::ui::models::device::{
     AppConfigInput, DeviceEvent, DeviceMethod, DeviceRepo, FullDeviceStatus, LedStatusConfig,
@@ -745,7 +745,7 @@ impl ConfigViewModel {
                 match &dialog {
                     StatusDialogHandle::Pin(dh) => {
                         let _ = dh.update(cx, |d, cx| {
-                            d.set_loading_msg(msg, cx);
+                            d.set_loading(msg, cx);
                         });
                     }
                     StatusDialogHandle::Status(dh) => {
@@ -1242,7 +1242,6 @@ impl ConfigViewModel {
             )
     }
 
-    #[allow(dead_code)]
     pub fn sync_from_device(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let device = self.device.read(cx);
         let config = device.status.as_ref().map(|s| &s.config);

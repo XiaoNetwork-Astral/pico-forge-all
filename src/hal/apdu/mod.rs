@@ -6,7 +6,6 @@
 
 // Staged applet foundation: some helpers (chaining class, retry decoding) are
 // consumed by later applet stages rather than the OATH screen alone.
-#![allow(dead_code)]
 
 use crate::error::PFError;
 

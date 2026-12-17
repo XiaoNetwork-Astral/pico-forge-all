@@ -2,7 +2,7 @@
 use crate::hal::rescue::{self, RootStatus};
 use crate::ui::app::AppModels;
 use crate::ui::models::device::{DeviceEvent, DeviceRepo, FirmwareType};
-use crate::ui::screens::offboard::{OffboardEvent, OffboardViewModel};
+use crate::ui::screens::firmware::FirmwareViewModel;
 use gpui::*;
 use gpui_component::WindowExt;
 
@@ -14,7 +14,7 @@ pub enum SecurityEvent {
 
 pub struct SecurityViewModel {
     pub device: Entity<DeviceRepo>,
-    pub tools: Entity<OffboardViewModel>,
+    pub tools: Entity<FirmwareViewModel>,
     pub root: Option<RootStatus>,
     pub error: Option<String>,
     pub loading: bool,
@@ -24,18 +24,8 @@ impl EventEmitter<SecurityEvent> for SecurityViewModel {}
 
 impl SecurityViewModel {
     pub fn new(window: &mut Window, cx: &mut Context<Self>, models: &AppModels) -> Self {
-        let tools = cx.new(|cx| OffboardViewModel::new(window, cx, models));
+        let tools = cx.new(|cx| FirmwareViewModel::new(window, cx, models));
         cx.observe(&tools, |_, _, cx| cx.notify()).detach();
-        cx.subscribe_in(
-            &tools,
-            window,
-            |_, _, event: &OffboardEvent, window, cx| match event {
-                OffboardEvent::Notification(message) => {
-                    window.push_notification(crate::i18n::text(message), cx);
-                }
-            },
-        )
-        .detach();
         let device = models.device.clone();
         cx.subscribe(&device, |this: &mut Self, _, _: &DeviceEvent, cx| {
             this.load(cx);
@@ -182,6 +172,9 @@ pub(crate) fn show_entry_warning(
                                 crate::i18n::tr("Continue").into()
                             })
                             .disabled(!enabled)
+                            // Wide enough for the longest label ("Continue in 10s") so the
+                            // countdown ending does not resize the button or shift "Back".
+                            .min_w(px(160.))
                             .on_click(move |_, window, cx| {
                                 if acknowledgement.read(cx).can_close() {
                                     window.close_dialog(cx);

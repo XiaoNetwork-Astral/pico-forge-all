@@ -1,4 +1,4 @@
-//! Firmware management UI; the old full-device Offboard action is no longer exposed.
+//! Firmware management UI.
 use crate::error::PFError;
 use crate::hal::firmware::{self, Request};
 use crate::i18n::LocalizedPlaceholder;
@@ -14,7 +14,7 @@ use gpui_component::{
     v_flex,
 };
 
-pub struct OffboardViewModel {
+pub struct FirmwareViewModel {
     pub(super) device: Entity<DeviceRepo>,
     pub(super) inputs: Vec<Entity<InputState>>,
     pub(super) loading: bool,
@@ -42,12 +42,6 @@ fn read_failure_message(error: &PFError) -> String {
     }
 }
 
-pub enum OffboardEvent {
-    // Matched by the app and security screens, but not emitted anywhere yet.
-    #[allow(dead_code)]
-    Notification(String),
-}
-impl EventEmitter<OffboardEvent> for OffboardViewModel {}
 pub(super) const FIELDS: [&str; 5] = [
     "picotool",
     "Device serial",
@@ -55,7 +49,7 @@ pub(super) const FIELDS: [&str; 5] = [
     "Signing key PEM (secp256k1)",
     "Boot key slot (0–3)",
 ];
-impl OffboardViewModel {
+impl FirmwareViewModel {
     pub fn new(window: &mut Window, cx: &mut Context<Self>, models: &AppModels) -> Self {
         let serial = models
             .device

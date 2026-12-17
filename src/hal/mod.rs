@@ -27,8 +27,7 @@
 //! [`types`] defines the data types shared across all submodules.
 //! [`firmwares`] provides [`AnyFirmware`](crate::hal::firmwares::AnyFirmware) with per-firmware capability
 //! checks (e.g. legacy vs new vendor commands).
-//! [`transport`] discovers the device and returns a [`DeviceHandle`](crate::hal::transport::DeviceHandle)
-//! wrapping either a FIDO HID or Rescue PC/SC connection.
+//! [`transport`] provides the FIDO HID and Rescue PC/SC connections.
 //! [`fido`] and [`rescue`] implement the protocol-level operations.
 //! [`io`] sits on top and exposes one function per device operation,
 //! selecting the correct protocol path based on the detected firmware.
@@ -40,7 +39,6 @@ pub mod fido;
 pub mod firmware;
 pub mod firmwares;
 pub mod io;
-pub mod offboard;
 pub mod rescue;
 pub mod transport;
 pub mod types;

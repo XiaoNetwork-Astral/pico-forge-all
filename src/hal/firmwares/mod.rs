@@ -1,5 +1,3 @@
-#![allow(dead_code)]
-
 //! Firmware-type abstraction layer.
 //!
 //! This module provides the [`FirmwareTrait`] trait and two concrete
@@ -10,10 +8,9 @@
 //!
 //! ## Detection
 //!
-//! Firmware type is determined at transport-scan time via AAGUID lookup
-//! in [`AnyFirmware::detect_by_aaguid`]. The AAGUID constants live in
-//! [`crate::hal::types`]. LK-ONE shares pico-fido's AAGUID and is
-//! treated as a pico-fido variant.
+//! Firmware type is identified from the authenticator's AAGUID. The AAGUID
+//! constants live in [`crate::hal::types`]. LK-ONE shares pico-fido's AAGUID
+//! and is treated as a pico-fido variant.
 //!
 //! ## Trait methods
 //!
@@ -22,7 +19,6 @@
 //! | `supports_legacy_fido_hardware_config` | Whether the device accepts legacy `vendorPrototype` 0xFF commands for hardware config (pico-fido ≤ 7.2, or RS-Key which uses a separate `0x41` path). |
 //! | `supports_fido_config_write` | Whether `authenticatorConfig` + `vendorPrototype` writes can be used for config. |
 //! | `supports_rs_key_vendor_command` | Whether RS-Key-specific vendor commands (0x05 etc.) are available. |
-//! | `supports_rescue_channel` | Whether the PC/SC rescue channel is accessible. |
 
 pub mod applets;
 pub mod picofido;
@@ -52,39 +48,15 @@ pub enum AnyFirmware {
 /// [`RSKeyFirmware`] encode the known compatibility boundaries for
 /// each firmware.
 pub trait FirmwareTrait {
-    fn firmware_type(&self) -> FirmwareType;
-    fn version(&self) -> &FirmwareVersion;
-    fn major_minor(&self) -> (u16, u16) {
-        (self.version().major, self.version().minor)
-    }
-    fn version_str(&self) -> &str {
-        &self.version().raw
-    }
-
     /// Whether the firmware accepts legacy FIDO hardware-config commands.
     fn supports_legacy_fido_hardware_config(&self) -> bool;
     /// Whether the firmware accepts FIDO config writes.
     fn supports_fido_config_write(&self) -> bool;
     /// Whether RS-Key-specific vendor commands are available.
     fn supports_rs_key_vendor_command(&self) -> bool;
-    /// Whether the PC/SC rescue channel can be activated.
-    fn supports_rescue_channel(&self) -> bool;
 }
 
 impl AnyFirmware {
-    /// Detect firmware type from the authenticator's AAGUID hex string.
-    pub fn detect_by_aaguid(aaguid: &str) -> FirmwareType {
-        if aaguid == crate::hal::types::RSKEY_AAGUID {
-            FirmwareType::RSKey
-        } else if aaguid == crate::hal::types::PICOFIDO_AAGUID
-            || aaguid == crate::hal::types::LKONE_AAGUID
-        {
-            FirmwareType::PicoFido
-        } else {
-            FirmwareType::Unknown
-        }
-    }
-
     /// Construct an `AnyFirmware` from a known firmware type and version string.
     ///
     /// LkOne and Unknown are treated as pico-fido variants.
@@ -93,7 +65,7 @@ impl AnyFirmware {
         match firmware_variant {
             FirmwareType::PicoAll => Self::PicoAll(PicoFidoFirmware::new(firmware_version)),
             FirmwareType::PicoFido => Self::PicoFido(PicoFidoFirmware::new(firmware_version)),
-            FirmwareType::RSKey => Self::RSKey(RSKeyFirmware::new(firmware_version)),
+            FirmwareType::RSKey => Self::RSKey(RSKeyFirmware),
             FirmwareType::LkOne | FirmwareType::Unknown => {
                 Self::PicoFido(PicoFidoFirmware::new(firmware_version))
             }
@@ -115,19 +87,10 @@ impl AnyFirmware {
             FirmwareType::PicoFido => Self::PicoFido(
                 PicoFidoFirmware::new(firmware_version).with_legacy_vendor(has_legacy_vendor),
             ),
-            FirmwareType::RSKey => Self::RSKey(RSKeyFirmware::new(firmware_version)),
+            FirmwareType::RSKey => Self::RSKey(RSKeyFirmware),
             FirmwareType::LkOne | FirmwareType::Unknown => {
                 Self::PicoFido(PicoFidoFirmware::new(firmware_version))
             }
-        }
-    }
-
-    /// Delegate to the inner firmware's version.
-    pub fn version(&self) -> &FirmwareVersion {
-        match self {
-            Self::PicoAll(fw) => fw.version(),
-            Self::PicoFido(fw) => fw.version(),
-            Self::RSKey(fw) => fw.version(),
         }
     }
 
@@ -158,33 +121,12 @@ impl AnyFirmware {
         }
     }
 
-    /// Whether the inner firmware supports the new-style (post-v7.2) FIDO hardware config path.
-    ///
-    /// This is the logical negation of `supports_legacy_fido_hardware_config` for
-    /// pico-fido, and always `false` for RS-Key.
-    pub fn supports_new_fido_hardware_config(&self) -> bool {
-        match self {
-            Self::PicoAll(_) => false,
-            Self::PicoFido(fw) => !fw.supports_legacy_fido_hardware_config(),
-            Self::RSKey(_) => false,
-        }
-    }
-
     /// Whether RS-Key-specific vendor commands are available on the inner firmware.
     pub fn supports_rs_key_vendor_command(&self) -> bool {
         match self {
             Self::PicoAll(_) => false,
             Self::PicoFido(_) => false,
             Self::RSKey(fw) => fw.supports_rs_key_vendor_command(),
-        }
-    }
-
-    /// Whether the PC/SC rescue channel can be used with the inner firmware.
-    pub fn supports_rescue_channel(&self) -> bool {
-        match self {
-            Self::PicoAll(_) => true,
-            Self::PicoFido(_) => true,
-            Self::RSKey(_) => true,
         }
     }
 }

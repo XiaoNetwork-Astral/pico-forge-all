@@ -5,17 +5,10 @@
 //! - Rescue (PC/SC) types: LED and USB applet configuration read/written over PC/SC
 //! - FIDO2 types: credential and authenticator info from CTAP2
 
-#![allow(unused)]
-
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
 // ── Application-level types ─────────────────────────────────────────────────
-
-/// Internal application state holding device info for the current session.
-struct PForgeState {
-    device_info: DeviceInfo,
-}
 
 /// Basic device identity and flash usage reported by the firmware.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -266,6 +259,3 @@ pub const RSKEY_AAGUID: &str = "2479C7BF6B3056839EC80E8171A918B7";
 pub const PICOFIDO_AAGUID: &str = "89FB94B706C936739B7E30526D968145";
 /// AAGUID assigned to LibreKeys LK-ONE hardware (same as pico-fido fork).
 pub const LKONE_AAGUID: &str = "89FB94B706C936739B7E30526D968145";
-/// LibreKeys USB VID:PID allocated by OpenMoko.
-pub const LKONE_VID: u16 = 0x1D50;
-pub const LKONE_PID: u16 = 0x619B;

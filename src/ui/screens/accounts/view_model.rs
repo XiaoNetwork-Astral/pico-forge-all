@@ -4,9 +4,9 @@
 use crate::error::PFError;
 use crate::i18n::LocalizedPlaceholder;
 use crate::ui::app::AppModels;
-use crate::ui::components::applet_gate::AppletGate;
+use crate::ui::components::applet_gate::{AppletGate, ccid_applet_gate};
 use crate::ui::components::dialog;
-use crate::ui::components::dialog::{ConfirmContent, PinPromptContent};
+use crate::ui::components::dialog::{ConfirmContent, DialogContent, PinPromptContent};
 use crate::ui::components::form::{LabeledU8, select_state, selected_key};
 use crate::ui::models::device::{DeviceEvent, DeviceRepo, USB_CAP_OATH, oath};
 use gpui::*;
@@ -115,15 +115,7 @@ impl AccountsViewModel {
     /// The gate deciding whether the screen can show accounts.
     pub(super) fn gate(&self, cx: &App) -> AppletGate {
         let repo = self.device.read(cx);
-        if repo.status.is_none() {
-            return AppletGate::Unsupported;
-        }
-        match repo.oath_features() {
-            None => AppletGate::Unsupported,
-            Some(_) if !repo.ccid_on() => AppletGate::CcidOff,
-            Some(_) if !repo.applet_enabled(USB_CAP_OATH) => AppletGate::Disabled("OATH"),
-            Some(_) => AppletGate::Ready,
-        }
+        ccid_applet_gate(repo, repo.oath_features().is_some(), USB_CAP_OATH, "OATH")
     }
 
     fn try_initial_load(&mut self, cx: &mut Context<Self>) {

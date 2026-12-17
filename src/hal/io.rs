@@ -139,18 +139,6 @@ pub fn read_device_details() -> Result<FullDeviceStatus, PFError> {
     }
 }
 
-#[allow(dead_code)]
-/// Enable or lock secure boot on the device (Rescue-only operation).
-pub fn enable_secure_boot(lock: bool) -> Result<String, PFError> {
-    rescue::enable_secure_boot(lock)
-}
-
-#[allow(dead_code)]
-/// Reboot the device (normal or BOOTSEL mode) via the Rescue channel.
-pub fn reboot(to_bootsel: bool) -> Result<String, PFError> {
-    rescue::reboot_device(to_bootsel)
-}
-
 /// Write device configuration, selecting FIDO or Rescue path by method.
 ///
 /// The FIDO path requires a PIN; the Rescue path does not.
@@ -413,97 +401,6 @@ pub fn att_import(
     chain_file: Vec<u8>,
 ) -> Result<(), String> {
     fido::att_import(pin, key_file, chain_file)
-}
-
-// ── Offboard (guided full wipe + signed receipt) ──────────────────────────────
-
-/// Wipe every applet, factory-reset FIDO, clear any org attestation, then sign
-/// an audit checkpoint over the post-wipe journal. Each step is best-effort and
-/// recorded; the receipt is signed only if the checkpoint verifies and contains
-/// the RESET event. PIN-free by design (block-then-reset / touch-gated paths).
-// Offboard flow is not yet wired to a UI caller.
-#[allow(dead_code)]
-pub fn offboard(serial: String) -> Result<crate::hal::offboard::OffboardReport, String> {
-    use crate::hal::offboard::{OffboardReport, OffboardStep};
-
-    let mut steps: Vec<OffboardStep> = Vec::new();
-    let step = |name: &str, res: Result<(), String>| OffboardStep {
-        name: name.to_string(),
-        ok: res.is_ok(),
-        detail: res.err().unwrap_or_else(|| "ok".to_string()),
-    };
-
-    // CCID applets first (each opens its own connection).
-    {
-        let mut ok = true;
-        let mut detail = String::from("ok");
-        for slot in 1..=4u8 {
-            if let Err(e) = otp_delete(slot, [0u8; 6]) {
-                ok = false;
-                detail = format!("slot {slot}: {e}");
-                break;
-            }
-        }
-        steps.push(OffboardStep {
-            name: "otp".into(),
-            ok,
-            detail,
-        });
-    }
-    steps.push(step("oath", oath_reset().map_err(|e| e.to_string())));
-    steps.push(step("piv", piv_reset().map_err(|e| e.to_string())));
-    steps.push(step("openpgp", openpgp_reset().map_err(|e| e.to_string())));
-
-    // FIDO factory reset (touch) — must precede the checkpoint so RESET is logged.
-    steps.push(step("fido_reset", reset_device().map(|_| ())));
-
-    // Org attestation — clear only if one is installed.
-    match att_status() {
-        Ok(s) if s.installed => steps.push(step("org_attestation", att_clear(None))),
-        Ok(_) => steps.push(OffboardStep {
-            name: "org_attestation".into(),
-            ok: true,
-            detail: "none".into(),
-        }),
-        Err(e) => steps.push(OffboardStep {
-            name: "org_attestation".into(),
-            ok: true,
-            detail: format!("status unavailable: {e}"),
-        }),
-    }
-
-    // Signed receipt: checkpoint over the post-wipe journal (must hold RESET).
-    let (signed, fingerprint, signed_head, signature, pubkey) = match audit_verify(None, None) {
-        Ok(v) => {
-            let has_reset = v
-                .journal
-                .entries
-                .iter()
-                .any(|e| e.event == fido::audit::EVT_RESET);
-            if v.signature_ok && v.head_matches && has_reset {
-                (
-                    true,
-                    Some(v.fingerprint),
-                    Some(v.signed_head_hex),
-                    Some(v.signature_hex),
-                    Some(v.pubkey_hex),
-                )
-            } else {
-                (false, None, None, None, None)
-            }
-        }
-        Err(_) => (false, None, None, None, None),
-    };
-
-    Ok(OffboardReport {
-        serial,
-        steps,
-        signed,
-        fingerprint,
-        signed_head,
-        signature,
-        pubkey,
-    })
 }
 
 // ── OATH (Accounts) ─────────────────────────────────────────────────────────

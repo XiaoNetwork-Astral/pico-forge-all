@@ -5,7 +5,7 @@ use crate::i18n::LocalizedPlaceholder;
 use crate::ui::app::AppModels;
 use crate::ui::components::applet_gate::AppletGate;
 use crate::ui::components::dialog;
-use crate::ui::components::dialog::StatusContent;
+use crate::ui::components::dialog::{DialogContent, StatusContent};
 use crate::ui::models::device::{AttStatus, DeviceEvent, DeviceRepo, FirmwareType};
 use gpui::*;
 use gpui_component::WindowExt;

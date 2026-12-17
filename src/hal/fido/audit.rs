@@ -16,11 +16,6 @@ pub const ENTRY_LEN: usize = 20;
 /// Domain-separation tag prefixing the signed checkpoint message.
 const CKPT_TAG: &[u8] = b"RSK-AUDIT-CKPT-v1";
 
-/// `EV_RESET` — the factory-reset event (offboard receipts require it present).
-// Read only by the offboard receipt flow (`hal::io::offboard`), which has no UI caller yet.
-#[allow(dead_code)]
-pub const EVT_RESET: u8 = 0x04;
-
 /// One decoded journal entry.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AuditEntry {
@@ -69,18 +64,10 @@ pub struct AuditVerification {
     pub signature_ok: bool,
     /// The signed head equals the locally folded head (no read/sign race).
     pub head_matches: bool,
-    // The four fields below feed the offboard receipt (`hal::io::offboard`); `seq_signed`
-    // is also read by the hardware tests. None has a non-test reader yet.
-    #[allow(dead_code)]
-    pub pubkey_hex: String,
     pub fingerprint: String,
-    #[allow(dead_code)]
+    /// The checkpoint's signed sequence number (read by the hardware tests only).
+    #[cfg(test)]
     pub seq_signed: u32,
-    /// The signed chain head (hex) and DER signature (hex) — for offboard receipts.
-    #[allow(dead_code)]
-    pub signed_head_hex: String,
-    #[allow(dead_code)]
-    pub signature_hex: String,
     /// `Some(true/false)` when an expected key was supplied, else `None`.
     pub expected_match: Option<bool>,
 }

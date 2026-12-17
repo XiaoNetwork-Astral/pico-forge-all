@@ -3,9 +3,9 @@
 use crate::error::PFError;
 use crate::i18n::LocalizedPlaceholder;
 use crate::ui::app::AppModels;
-use crate::ui::components::applet_gate::AppletGate;
+use crate::ui::components::applet_gate::{AppletGate, ccid_applet_gate};
 use crate::ui::components::dialog;
-use crate::ui::components::dialog::StatusContent;
+use crate::ui::components::dialog::{DialogContent, StatusContent};
 use crate::ui::models::device::{DeviceEvent, DeviceRepo, USB_CAP_OTP, otp};
 use gpui::*;
 use gpui_component::WindowExt;
@@ -76,15 +76,7 @@ impl SlotsViewModel {
 
     pub(super) fn gate(&self, cx: &App) -> AppletGate {
         let repo = self.device.read(cx);
-        if repo.status.is_none() {
-            return AppletGate::Unsupported;
-        }
-        match repo.otp_features() {
-            None => AppletGate::Unsupported,
-            Some(_) if !repo.ccid_on() => AppletGate::CcidOff,
-            Some(_) if !repo.applet_enabled(USB_CAP_OTP) => AppletGate::Disabled("OTP"),
-            Some(_) => AppletGate::Ready,
-        }
+        ccid_applet_gate(repo, repo.otp_features().is_some(), USB_CAP_OTP, "OTP")
     }
 
     /// Number of slots the firmware exposes (2 classic, 4 for RS-Key).

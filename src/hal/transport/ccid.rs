@@ -8,7 +8,6 @@
 //! `CLA|0x10` command-chaining, none of which the rescue transport has.
 
 // `send_chained` is consumed by the PIV/OpenPGP import stages, not by OATH.
-#![allow(dead_code)]
 
 use crate::error::PFError;
 use crate::hal::apdu::{

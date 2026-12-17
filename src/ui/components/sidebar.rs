@@ -168,7 +168,7 @@ impl Render for AppSidebar {
                 .w_full()
                 .items_center()
                 .bg(sidebar_bg)
-                .pt_4()
+                .pt_2()
                 .justify_start()
                 .pl(padding_left)
                 .child(
@@ -201,125 +201,128 @@ impl Render for AppSidebar {
         };
 
         // ── Navigation items (gpui-component Sidebar) ────────────────
-        let nav_sidebar =
-            Sidebar::new(Side::Left)
-                .collapsed(sidebar_width < px(120.))
-                .collapsible(false)
-                .w_full()
-                .bg(sidebar_bg)
-                .border_color(gpui::transparent_white())
-                // Grouped so the panel reads as sections, not one long list: the
-                // device overview, the credential applets, RS-Key's protection
-                // features, then device-wide system actions (Offboard sits just
-                // above About as a bottom-of-list decommission action).
-                .child(SidebarGroup::new(crate::i18n::tr("Device")).child(
-                    SidebarMenu::new().child(self.menu_item(
-                        cx,
-                        crate::i18n::tr("Home"),
-                        "icons/house.svg",
-                        Destination::Home,
-                    )),
-                ))
-                .child(
-                    SidebarGroup::new(crate::i18n::tr("Credentials")).child(
-                        SidebarMenu::new()
-                            .child(self.menu_item(
-                                cx,
-                                crate::i18n::tr("Passkeys"),
-                                "icons/key-round.svg",
-                                Destination::Passkeys,
-                            ))
-                            .child(self.menu_item(
-                                cx,
-                                crate::i18n::tr("Accounts"),
-                                "icons/users-round.svg",
-                                Destination::Accounts,
-                            ))
-                            .child(self.menu_item(
-                                cx,
-                                crate::i18n::tr("Slots"),
-                                "icons/touch-app.svg",
-                                Destination::Slots,
-                            ))
-                            .child(self.menu_item(cx, "PIV", "icons/shield.svg", Destination::Piv))
-                            .child(self.menu_item(
-                                cx,
-                                crate::i18n::tr("OpenPGP"),
-                                "icons/scroll-text.svg",
-                                Destination::OpenPgp,
-                            ))
-                            .child(self.menu_item(cx, "HSM", "icons/key.svg", Destination::Hsm)),
-                    ),
-                )
-                .child(
-                    SidebarGroup::new(crate::i18n::tr("Protection")).child(
-                        SidebarMenu::new()
-                            .child(self.menu_item(
-                                cx,
-                                crate::i18n::tr("Audit"),
-                                "icons/book-open.svg",
-                                Destination::Audit,
-                            ))
-                            .child(self.menu_item(
-                                cx,
-                                crate::i18n::tr("Backup"),
-                                "icons/save.svg",
-                                Destination::Backup,
-                            ))
-                            .child(self.menu_item(
-                                cx,
-                                crate::i18n::tr("Lock"),
-                                "icons/lock.svg",
-                                Destination::Lock,
-                            ))
-                            .child(self.menu_item(
-                                cx,
-                                crate::i18n::tr("Attestation"),
-                                "icons/building-2.svg",
-                                Destination::Attestation,
-                            )),
-                    ),
-                )
-                .child(
-                    SidebarGroup::new(crate::i18n::tr("System")).child(
-                        SidebarMenu::new()
-                            .child(self.menu_item(
-                                cx,
-                                crate::i18n::tr("Compose"),
-                                "icons/settings.svg",
-                                Destination::Configuration,
-                            ))
-                            .child(self.menu_item(
-                                cx,
-                                crate::i18n::tr("Security"),
-                                "icons/shield-check.svg",
-                                Destination::Security,
-                            ))
-                            .child(self.menu_item(
-                                cx,
-                                crate::i18n::tr("Firmware"),
-                                "icons/microchip.svg",
-                                Destination::Offboard,
-                            )),
-                    ),
-                )
-                .child(
-                    SidebarGroup::new(crate::i18n::tr("Software")).child(
-                        SidebarMenu::new()
-                            .child(self.menu_item(
-                                cx,
-                                crate::i18n::tr("Settings"),
-                                "icons/settings-2.svg",
-                                Destination::Settings,
-                            ))
-                            .child(self.menu_item_icon_name(
-                                cx,
-                                crate::i18n::tr("About"),
-                                IconName::Info,
-                                Destination::About,
-                            )),
-                    ),
-                );
+        let nav_sidebar = Sidebar::new(Side::Left)
+            .collapsed(sidebar_width < px(120.))
+            .collapsible(false)
+            .w_full()
+            .bg(sidebar_bg)
+            .border_color(gpui::transparent_white())
+            // Grouped so the panel reads as sections, not one long list: the
+            // device overview, the credential applets, RS-Key's protection
+            // features, then device-wide system actions (Firmware sits just
+            // above About at the bottom of the list).
+            .child(SidebarGroup::new(crate::i18n::tr("Device")).child(
+                SidebarMenu::new().gap_1().child(self.menu_item(
+                    cx,
+                    crate::i18n::tr("Home"),
+                    "icons/house.svg",
+                    Destination::Home,
+                )),
+            ))
+            .child(
+                SidebarGroup::new(crate::i18n::tr("Credentials")).child(
+                    SidebarMenu::new()
+                        .gap_1()
+                        .child(self.menu_item(
+                            cx,
+                            crate::i18n::tr("Passkeys"),
+                            "icons/key-round.svg",
+                            Destination::Passkeys,
+                        ))
+                        .child(self.menu_item(
+                            cx,
+                            crate::i18n::tr("Accounts"),
+                            "icons/users-round.svg",
+                            Destination::Accounts,
+                        ))
+                        .child(self.menu_item(
+                            cx,
+                            crate::i18n::tr("Slots"),
+                            "icons/touch-app.svg",
+                            Destination::Slots,
+                        ))
+                        .child(self.menu_item(cx, "PIV", "icons/shield.svg", Destination::Piv))
+                        .child(self.menu_item(
+                            cx,
+                            crate::i18n::tr("OpenPGP"),
+                            "icons/scroll-text.svg",
+                            Destination::OpenPgp,
+                        ))
+                        .child(self.menu_item(cx, "HSM", "icons/key.svg", Destination::Hsm)),
+                ),
+            )
+            .child(
+                SidebarGroup::new(crate::i18n::tr("Protection")).child(
+                    SidebarMenu::new()
+                        .gap_1()
+                        .child(self.menu_item(
+                            cx,
+                            crate::i18n::tr("Audit"),
+                            "icons/book-open.svg",
+                            Destination::Audit,
+                        ))
+                        .child(self.menu_item(
+                            cx,
+                            crate::i18n::tr("Backup"),
+                            "icons/save.svg",
+                            Destination::Backup,
+                        ))
+                        .child(self.menu_item(
+                            cx,
+                            crate::i18n::tr("Lock"),
+                            "icons/lock.svg",
+                            Destination::Lock,
+                        ))
+                        .child(self.menu_item(
+                            cx,
+                            crate::i18n::tr("Attestation"),
+                            "icons/building-2.svg",
+                            Destination::Attestation,
+                        )),
+                ),
+            )
+            .child(
+                SidebarGroup::new(crate::i18n::tr("System")).child(
+                    SidebarMenu::new()
+                        .gap_1()
+                        .child(self.menu_item(
+                            cx,
+                            crate::i18n::tr("Compose"),
+                            "icons/settings.svg",
+                            Destination::Configuration,
+                        ))
+                        .child(self.menu_item(
+                            cx,
+                            crate::i18n::tr("Security"),
+                            "icons/shield-check.svg",
+                            Destination::Security,
+                        ))
+                        .child(self.menu_item(
+                            cx,
+                            crate::i18n::tr("Firmware"),
+                            "icons/microchip.svg",
+                            Destination::Firmware,
+                        )),
+                ),
+            )
+            .child(
+                SidebarGroup::new(crate::i18n::tr("Software")).child(
+                    SidebarMenu::new()
+                        .gap_1()
+                        .child(self.menu_item(
+                            cx,
+                            crate::i18n::tr("Settings"),
+                            "icons/settings-2.svg",
+                            Destination::Settings,
+                        ))
+                        .child(self.menu_item_icon_name(
+                            cx,
+                            crate::i18n::tr("About"),
+                            IconName::Info,
+                            Destination::About,
+                        )),
+                ),
+            );
 
         // ── Footer (device status + refresh) ─────────────────────────
         let footer = v_flex()
@@ -353,7 +356,7 @@ impl Render for AppSidebar {
                     )
             } else {
                 v_flex()
-                    .gap_3()
+                    .gap_2()
                     .child(
                         h_flex()
                             .items_center()

@@ -33,7 +33,6 @@ pub use crate::hal::fido::AttStatus;
 pub use crate::hal::fido::audit;
 pub use crate::hal::fido::backup;
 pub use crate::hal::io::MgmAuth;
-pub use crate::hal::offboard::OffboardReport;
 pub use crate::hal::rescue::constants::{
     LedColor, USB_CAP_FIDO2, USB_CAP_HSM, USB_CAP_OATH, USB_CAP_OPENPGP, USB_CAP_OTP, USB_CAP_PIV,
     USB_CAP_U2F,
@@ -652,14 +651,6 @@ impl DeviceRepo {
         chain_file: Vec<u8>,
     ) -> Result<(), String> {
         io::att_import(pin, key_file, chain_file)
-    }
-
-    // ── Offboard blocking wrapper ─────────────────────────────────────────
-
-    // Not yet called from the UI; kept with the offboard flow.
-    #[allow(dead_code)]
-    pub fn offboard_blocking(serial: String) -> Result<OffboardReport, String> {
-        io::offboard(serial)
     }
 
     pub fn read_device_serial_blocking() -> Option<String> {

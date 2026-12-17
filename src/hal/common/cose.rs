@@ -1,8 +1,6 @@
 //! COSE (CBOR Object Signing and Encryption) algorithm, curve, and key-parameter
 //! constants used in CTAP2 credential creation and authentication responses.
 
-#![allow(dead_code)]
-
 use std::fmt;
 
 /// COSE algorithm identifiers as defined in the IANA COSE Algorithms registry.
@@ -109,6 +107,8 @@ impl fmt::Display for CoseAlgorithm {
 }
 
 /// COSE elliptic curve identifiers from the IANA COSE Elliptic Curves registry.
+// Kept as the complete registry table; not every curve is constructed by this app.
+#[allow(dead_code)]
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CoseCurve {
@@ -137,6 +137,8 @@ pub enum CoseCurve {
 }
 
 /// COSE key-parameter labels from RFC 8152 §7.1 / IANA.
+// Kept as the complete label table; not every label is constructed by this app.
+#[allow(dead_code)]
 #[repr(i32)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CoseKeyParam {

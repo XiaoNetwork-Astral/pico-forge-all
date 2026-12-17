@@ -6,30 +6,13 @@
 //! version checks. RS-Key supports both `legacy_fido_hardware_config`
 //! (via the `0x41` CONFIG_READ/CONFIG_WRITE path) and the rescue channel.
 
-use crate::hal::common::FirmwareVersion;
 use crate::hal::firmwares::FirmwareTrait;
-use crate::hal::types::FirmwareType;
 
+/// Stateless: RS-Key capability gating does not depend on the reported version.
 #[derive(Debug, Clone)]
-pub struct RSKeyFirmware {
-    version: FirmwareVersion,
-}
-
-impl RSKeyFirmware {
-    pub fn new(version: FirmwareVersion) -> Self {
-        Self { version }
-    }
-}
+pub struct RSKeyFirmware;
 
 impl FirmwareTrait for RSKeyFirmware {
-    fn firmware_type(&self) -> FirmwareType {
-        FirmwareType::RSKey
-    }
-
-    fn version(&self) -> &FirmwareVersion {
-        &self.version
-    }
-
     /// RS-Key reports firmware 5.x (< 7) per the SDK version scheme.
     /// Per the protocol integration notes, this version range triggers
     /// PicoForge's legacy hardware-config path (authenticatorConfig +
@@ -49,10 +32,6 @@ impl FirmwareTrait for RSKeyFirmware {
     }
 
     fn supports_rs_key_vendor_command(&self) -> bool {
-        true
-    }
-
-    fn supports_rescue_channel(&self) -> bool {
         true
     }
 }

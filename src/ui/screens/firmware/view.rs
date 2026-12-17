@@ -1,4 +1,4 @@
-use super::view_model::{FIELDS, OffboardViewModel};
+use super::view_model::{FIELDS, FirmwareViewModel};
 use crate::ui::components::{button::standard, card::Card, information};
 use gpui::prelude::FluentBuilder;
 use gpui::*;
@@ -12,7 +12,7 @@ use gpui_component::{
     v_flex,
 };
 
-impl OffboardViewModel {
+impl FirmwareViewModel {
     fn field(&self, index: usize, cx: &mut Context<Self>) -> AnyElement {
         let mut row = h_flex().w_full().min_w_0().gap_2().child(
             Input::new(&self.inputs[index])
@@ -297,7 +297,7 @@ impl OffboardViewModel {
         body.into_any_element()
     }
 }
-impl Render for OffboardViewModel {
+impl Render for FirmwareViewModel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let status = if self.read_attempted {
             self.read_status.clone()

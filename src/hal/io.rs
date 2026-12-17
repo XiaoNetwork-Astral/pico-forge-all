@@ -411,6 +411,8 @@ pub fn att_import(
 /// an audit checkpoint over the post-wipe journal. Each step is best-effort and
 /// recorded; the receipt is signed only if the checkpoint verifies and contains
 /// the RESET event. PIN-free by design (block-then-reset / touch-gated paths).
+// Offboard flow is not yet wired to a UI caller.
+#[allow(dead_code)]
 pub fn offboard(serial: String) -> Result<crate::hal::offboard::OffboardReport, String> {
     use crate::hal::offboard::{OffboardReport, OffboardStep};
 

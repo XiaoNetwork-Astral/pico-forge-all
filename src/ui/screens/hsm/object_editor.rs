@@ -237,7 +237,7 @@ impl HsmViewModel {
                 } else {
                     crate::i18n::format(
                         "{0} ({1} / 1,800 bytes)",
-                        &[format!("{}", file.name), format!("{}", file.bytes.len())],
+                        &[file.name.to_string(), format!("{}", file.bytes.len())],
                     )
                 });
                 // Reuse the field error without exposing binary content as hex.

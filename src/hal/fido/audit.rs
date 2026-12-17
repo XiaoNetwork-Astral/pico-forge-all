@@ -17,6 +17,8 @@ pub const ENTRY_LEN: usize = 20;
 const CKPT_TAG: &[u8] = b"RSK-AUDIT-CKPT-v1";
 
 /// `EV_RESET` — the factory-reset event (offboard receipts require it present).
+// Read only by the offboard receipt flow (`hal::io::offboard`), which has no UI caller yet.
+#[allow(dead_code)]
 pub const EVT_RESET: u8 = 0x04;
 
 /// One decoded journal entry.
@@ -32,14 +34,13 @@ pub struct AuditEntry {
 }
 
 impl AuditEntry {
+    // Test-only label helper; the UI formats events in ui/screens/audit/presentation.rs.
+    #[cfg(test)]
     pub fn event_label(&self) -> String {
         match event_name(self.event) {
             Some(name) => name.to_string(),
             None => format!("0x{:02x}", self.event),
         }
-    }
-    pub fn uptime_s(&self) -> f64 {
-        self.uptime_ms as f64 / 1000.0
     }
     pub fn detail_hex(&self) -> String {
         hex::encode(self.detail)
@@ -68,11 +69,17 @@ pub struct AuditVerification {
     pub signature_ok: bool,
     /// The signed head equals the locally folded head (no read/sign race).
     pub head_matches: bool,
+    // The four fields below feed the offboard receipt (`hal::io::offboard`); `seq_signed`
+    // is also read by the hardware tests. None has a non-test reader yet.
+    #[allow(dead_code)]
     pub pubkey_hex: String,
     pub fingerprint: String,
+    #[allow(dead_code)]
     pub seq_signed: u32,
     /// The signed chain head (hex) and DER signature (hex) — for offboard receipts.
+    #[allow(dead_code)]
     pub signed_head_hex: String,
+    #[allow(dead_code)]
     pub signature_hex: String,
     /// `Some(true/false)` when an expected key was supplied, else `None`.
     pub expected_match: Option<bool>,
@@ -87,6 +94,7 @@ impl AuditVerification {
 }
 
 /// Human-readable name for an event id, or `None` for unknown ids.
+#[cfg(test)]
 pub fn event_name(event: u8) -> Option<&'static str> {
     Some(match event {
         0x01 => "BOOT",

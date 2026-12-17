@@ -441,10 +441,10 @@ fn nested_tlv(data: &[u8], tag: u32, depth: u8) -> Option<&[u8]> {
         if t == tag {
             return Some(v);
         }
-        if matches!(t, 0x67 | 0x7F21 | 0x7F4E) {
-            if let Some(found) = nested_tlv(v, tag, depth - 1) {
-                return Some(found);
-            }
+        if matches!(t, 0x67 | 0x7F21 | 0x7F4E)
+            && let Some(found) = nested_tlv(v, tag, depth - 1)
+        {
+            return Some(found);
         }
     }
     None

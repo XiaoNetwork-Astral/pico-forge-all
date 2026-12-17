@@ -407,7 +407,7 @@ impl PivViewModel {
             dialog
                 .title(crate::i18n::format(
                     "Generate — {0}",
-                    &[format!("{}", crate::i18n::text(piv::slot_label(slot)))],
+                    &[crate::i18n::text(piv::slot_label(slot)).to_string()],
                 ))
                 .child(crate::i18n::tr(
                     "Generates a new key pair and a self-signed certificate in this slot.",
@@ -664,7 +664,7 @@ impl PivViewModel {
             dialog
                 .title(crate::i18n::format(
                     "Delete certificate — {0}",
-                    &[format!("{}", crate::i18n::text(piv::slot_label(slot)))],
+                    &[crate::i18n::text(piv::slot_label(slot)).to_string()],
                 ))
                 .child(crate::i18n::tr(
                     "Clears this slot's certificate (the key stays). Requires the management key.",
@@ -1207,7 +1207,7 @@ impl PivViewModel {
             let ok = submit.clone();
             let btn = submit.clone();
             dialog
-                .title(crate::i18n::format("Delete key — {0}", &[format!("{}", piv :: slot_label (slot))]))
+                .title(crate::i18n::format("Delete key — {0}", &[piv :: slot_label (slot).to_string()]))
                 .child(crate::i18n::tr("Permanently deletes this slot's key and certificate. Requires the management key."))
                 .child(
                     gpui_component::v_flex()
@@ -1281,7 +1281,7 @@ impl PivViewModel {
             dialog
                 .title(crate::i18n::format(
                     "Move key from {0}",
-                    &[format!("{}", crate::i18n::text(piv::slot_label(src)))],
+                    &[crate::i18n::text(piv::slot_label(src)).to_string()],
                 ))
                 .child(crate::i18n::tr(
                     "Moves the key + certificate to another slot (overwrites the destination).",

@@ -92,7 +92,10 @@ impl PasskeysViewModel {
                         log::error!("Failed to unlock storage: {}", e);
                         let _ = dialog_handle.update(cx, |d, cx| {
                             d.set_error(
-                                crate::i18n::format("Failed to unlock: {0}", &[format!("{}", e)]),
+                                crate::i18n::format(
+                                    "Failed to unlock: {0}",
+                                    std::slice::from_ref(&e),
+                                ),
                                 cx,
                             );
                         });
@@ -148,7 +151,7 @@ impl PasskeysViewModel {
                     this.loading = false;
                     let _ = dialog_handle.update(cx, |d, cx| {
                         d.set_error(
-                            crate::i18n::format("Error deleting: {0}", &[format!("{}", e)]),
+                            crate::i18n::format("Error deleting: {0}", std::slice::from_ref(&e)),
                             cx,
                         );
                     });
@@ -252,7 +255,7 @@ impl PasskeysViewModel {
             crate::i18n::tr("Delete Passkey"),
             crate::i18n::format(
                 "Are you sure you want to delete the passkey for {0}?",
-                &[format!("{}", name)],
+                std::slice::from_ref(&name),
             ),
             crate::i18n::tr("Delete"),
             gpui_component::button::ButtonVariant::Danger,
@@ -322,7 +325,10 @@ impl PasskeysViewModel {
                     log::error!("PIN setup failed: {}", e);
                     this.loading = false;
                     let _ = dialog_handle.update(cx, |d, cx| {
-                        d.set_error(crate::i18n::format("Error: {0}", &[format!("{}", e)]), cx);
+                        d.set_error(
+                            crate::i18n::format("Error: {0}", std::slice::from_ref(&e)),
+                            cx,
+                        );
                     });
                     cx.notify();
                 }
@@ -511,7 +517,10 @@ impl PasskeysViewModel {
                     log::error!("PIN change failed: {}", e);
                     this.loading = false;
                     let _ = dialog_handle.update(cx, |d, cx| {
-                        d.set_error(crate::i18n::format("Error: {0}", &[format!("{}", e)]), cx);
+                        d.set_error(
+                            crate::i18n::format("Error: {0}", std::slice::from_ref(&e)),
+                            cx,
+                        );
                     });
                     cx.notify();
                 }
@@ -550,7 +559,10 @@ impl PasskeysViewModel {
                     this.loading = false;
                     let _ = status_handle.update(cx, |status_content, cx| {
                         status_content.set_error(
-                            crate::i18n::format("Failed to set length: {0}", &[format!("{}", e)]),
+                            crate::i18n::format(
+                                "Failed to set length: {0}",
+                                std::slice::from_ref(&e),
+                            ),
                             cx,
                         );
                     });
@@ -585,7 +597,7 @@ impl PasskeysViewModel {
                             status_content.set_error(
                                 crate::i18n::format(
                                     "Length set, but PIN change failed: {0}",
-                                    &[format!("{}", e)],
+                                    std::slice::from_ref(&e),
                                 ),
                                 cx,
                             );
@@ -649,7 +661,7 @@ impl PasskeysViewModel {
                     Err(e) => {
                         log::error!("Failed to retrieve CSR: {}", e);
                         let _ = status_handle.update(cx, |status_content, cx| {
-                            status_content.set_error(crate::i18n::format("Failed to retrieve CSR: {0}", &[format!("{}", e)]), cx);
+                            status_content.set_error(crate::i18n::format("Failed to retrieve CSR: {0}", std::slice::from_ref(&e)), cx);
                         });
                     }
                 }
@@ -698,7 +710,7 @@ impl PasskeysViewModel {
                         log::error!("Certificate upload failed: {}", e);
                         let _ = dialog_handle.update(cx, |d, cx| {
                             d.set_error(
-                                crate::i18n::format("Upload failed: {0}", &[format!("{}", e)]),
+                                crate::i18n::format("Upload failed: {0}", std::slice::from_ref(&e)),
                                 cx,
                             );
                         });
@@ -761,7 +773,10 @@ impl PasskeysViewModel {
                     log::error!("Failed to enable EA: {}", e);
                     this.loading = false;
                     let _ = dialog_handle.update(cx, |d, cx| {
-                        d.set_error(crate::i18n::format("Error: {0}", &[format!("{}", e)]), cx);
+                        d.set_error(
+                            crate::i18n::format("Error: {0}", std::slice::from_ref(&e)),
+                            cx,
+                        );
                     });
                     cx.notify();
                 }
@@ -894,7 +909,7 @@ impl PasskeysViewModel {
                         this.loading = false;
                         let _ = status_handle.update(cx, |d, cx| {
                             d.set_error(
-                                crate::i18n::format("Reset failed: {0}", &[format!("{}", e)]),
+                                crate::i18n::format("Reset failed: {0}", std::slice::from_ref(&e)),
                                 cx,
                             );
                         });

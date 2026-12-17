@@ -272,9 +272,9 @@ impl ProgramSlotForm {
                 let msg = crate::i18n::format(
                     "Yubico OTP programmed. Register with a validation server:\nPublic ID: {0}\nPrivate ID: {1}\nKey: {2}",
                     &[
-                        format!("{}", otp::modhex_encode(&public)),
-                        format!("{}", hex::encode(private)),
-                        format!("{}", hex::encode(key)),
+                        otp::modhex_encode(&public).to_string(),
+                        hex::encode(private).to_string(),
+                        hex::encode(key).to_string(),
                     ],
                 );
                 self.dispatch(

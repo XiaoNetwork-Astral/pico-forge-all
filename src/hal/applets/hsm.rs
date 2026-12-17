@@ -108,7 +108,7 @@ fn pin_status(
     ))
 }
 pub fn parse_files(data: &[u8]) -> Result<Vec<u16>, PFError> {
-    if data.len() % 2 != 0 {
+    if !data.len().is_multiple_of(2) {
         return Err(error("Truncated HSM file list"));
     }
     let mut files: Vec<_> = data
@@ -261,7 +261,7 @@ pub fn crypto(pin: &[u8], id: u8, operation: u8, data: &[u8]) -> Result<Vec<u8>,
     if data.is_empty() || data.len() > 1800 {
         return Err(error("Input must contain 1 to 1800 bytes"));
     }
-    if matches!(operation, 6 | 7) && data.len() % 16 != 0 {
+    if matches!(operation, 6 | 7) && !data.len().is_multiple_of(16) {
         return Err(error("AES-CBC input must be a multiple of 16 bytes"));
     }
     let (ins, algo) = match operation {

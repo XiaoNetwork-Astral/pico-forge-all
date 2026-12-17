@@ -175,22 +175,22 @@ impl Render for LockViewModel {
                                 .child(div().text_color(color).child(dot))
                                 .child(div().text_sm().child(crate::i18n::format(
                                     "State: {0}",
-                                    &[format!("{}", state)],
+                                    &[state.to_string()],
                                 ))),
                         )
-                        .child(div().text_sm().text_color(theme.muted_foreground).child(
-                            crate::i18n::format(
-                                "Seed present: {0}",
-                                &[format!(
-                                    "{}",
-                                    if s.has_seed {
+                        .child(
+                            div().text_sm().text_color(theme.muted_foreground).child(
+                                crate::i18n::format(
+                                    "Seed present: {0}",
+                                    &[(if s.has_seed {
                                         crate::i18n::tr("yes")
                                     } else {
                                         crate::i18n::tr("no")
-                                    }
-                                )],
+                                    })
+                                    .to_string()],
+                                ),
                             ),
-                        ))
+                        )
                         .into_any_element()
                 }
                 None => div()

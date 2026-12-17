@@ -2140,8 +2140,6 @@ pub(crate) fn write_rskey_led_config(
 
 // ── RS-Key FIDO Management / DEV_CONF (CONFIG_WRITE target 0x00) ────────
 
-/// MGMT TLV tag for USB enabled interfaces.
-
 /// Write the USB application enabled-mask to an RS-Key over FIDO.
 ///
 /// Builds a TLV blob (`tag 0x03, len 2, [enabled_be]`) matching the

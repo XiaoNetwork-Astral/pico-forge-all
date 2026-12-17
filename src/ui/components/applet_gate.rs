@@ -57,11 +57,11 @@ impl AppletGate {
             )),
             Self::Disabled(name) => Some((
                 crate::i18n::tr("Applet disabled"),
-                crate::i18n::format("{0} is turned off. Enable it above.", &[format!("{}", name)]),
+                crate::i18n::format("{0} is turned off. Enable it above.", &[name.to_string()]),
             )),
             Self::ClientUnsupported(name) => Some((
                 crate::i18n::tr("Not yet supported"),
-                crate::i18n::format("{0} is not yet supported for Pico All in this build.", &[format!("{}", name)]),
+                crate::i18n::format("{0} is not yet supported for Pico All in this build.", &[name.to_string()]),
             )),
             Self::Unsupported => Some((
                 crate::i18n::tr("Not available"),

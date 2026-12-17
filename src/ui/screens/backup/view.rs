@@ -170,11 +170,11 @@ impl Render for BackupViewModel {
                         .gap_2()
                         .child(div().text_sm().child(crate::i18n::format(
                             "Seed present: {0}",
-                            &[format!("{}", yn(s.has_seed))],
+                            &[yn(s.has_seed).to_string()],
                         )))
                         .child(div().text_sm().child(crate::i18n::format(
                             "Export window: {0}",
-                            &[format!("{}", export_state)],
+                            &[export_state.to_string()],
                         )))
                         .into_any_element()
                 }

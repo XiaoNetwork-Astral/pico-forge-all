@@ -272,10 +272,10 @@ impl OpenPgpViewModel {
                 } else {
                     openpgp::PW1
                 };
-                if !bv.is_empty() {
-                    if let Err(error) = openpgp::validate_new_pin(reference, &bv) {
-                        errors.set(1, crate::i18n::text(&error.to_string()));
-                    }
+                if !bv.is_empty()
+                    && let Err(error) = openpgp::validate_new_pin(reference, &bv)
+                {
+                    errors.set(1, crate::i18n::text(error.to_string()));
                 }
                 if !errors.valid(window) {
                     return;
@@ -378,7 +378,7 @@ impl OpenPgpViewModel {
             let ok = submit.clone();
             let btn = submit.clone();
             dialog
-                .title(crate::i18n::format("Generate: {0}", &[format!("{}", slot . label ())]))
+                .title(crate::i18n::format("Generate: {0}", &[slot . label ().to_string()]))
                 .child(crate::i18n::tr("Create a key in this slot, replacing any existing key. RSA generation may take several minutes."))
                 .child(
                     gpui_component::v_flex()
@@ -468,7 +468,7 @@ impl OpenPgpViewModel {
             dialog
                 .title(crate::i18n::format(
                     "Touch — {0}",
-                    &[format!("{}", slot.label())],
+                    &[slot.label().to_string()],
                 ))
                 .child(crate::i18n::tr(
                     "Require a button confirmation when this key is used.",

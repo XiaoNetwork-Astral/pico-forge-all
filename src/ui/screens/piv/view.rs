@@ -276,9 +276,7 @@ impl Render for PivViewModel {
         } else {
             uniform_list("piv-slot-list", slots.len(), move |range, _, cx| {
                 weak.update(cx, |this, cx| {
-                    range
-                        .map(|i| this.render_slot_row(slots[i].clone(), cx))
-                        .collect()
+                    range.map(|i| this.render_slot_row(slots[i], cx)).collect()
                 })
                 .unwrap_or_default()
             })

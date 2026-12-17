@@ -48,7 +48,7 @@ pub(super) fn event_detail(entry: &AuditEntry) -> String {
     if matches!(entry.event, 0x02 | 0x03 | 0x0F | 0x10) && entry.detail != [0; 8] {
         detail.push_str(&crate::i18n::format(
             " · Site fingerprint {0}",
-            &[format!("{}", entry.detail_hex())],
+            &[entry.detail_hex().to_string()],
         ));
     }
     detail

@@ -700,7 +700,7 @@ impl AccountsViewModel {
             crate::i18n::tr("Delete Account"),
             crate::i18n::format(
                 "Delete the account \"{0}\"? This cannot be undone.",
-                &[format!("{}", label)],
+                std::slice::from_ref(&label),
             ),
             crate::i18n::tr("Delete"),
             gpui_component::button::ButtonVariant::Danger,

@@ -39,10 +39,10 @@ fn system_chinese() -> bool {
         }
         let mut buffer = [0u16; 85];
         let n = unsafe { GetUserDefaultLocaleName(buffer.as_mut_ptr(), 85) };
-        return n > 1
+        n > 1
             && String::from_utf16_lossy(&buffer[..n as usize - 1])
                 .to_ascii_lowercase()
-                .starts_with("zh");
+                .starts_with("zh")
     }
     #[cfg(not(windows))]
     {

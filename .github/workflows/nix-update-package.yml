@@ -4,10 +4,13 @@ on:
     - cron:  '0 0 * * 0' # https://crontab.guru/#0_0_*_*_0
   workflow_dispatch:
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+
 jobs:
   update:
+    permissions:
+      contents: write
+      pull-requests: write
     strategy:
       matrix:
         nixPath:
@@ -15,9 +18,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Install nix
-      uses: cachix/install-nix-action@v31
+      uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
       with:
         nix_path: "${{ matrix.nixPath }}"
         extra_nix_config: |
@@ -26,7 +29,7 @@ jobs:
     - name: Show nixpkgs version
       run: nix-instantiate --eval -E '(import <nixpkgs> {}).lib.version'
     - name: Update flake packages
-      uses: gepbird/nix-update-action@v3.1.0
+      uses: gepbird/nix-update-action@4651f44522ecf23bfc0867ea8a3ba37b3b37f299 # v3.1.0
       with:
         token: ${{ secrets.NIX_UPDATE_TOKEN }}
         blacklist: "default"

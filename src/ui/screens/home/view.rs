@@ -44,7 +44,7 @@ impl HomeViewModel {
             if let Some(ver) = Self::rs_key_version_from_bcd(bcd) {
                 crate::i18n::format(
                     "RS-Key {0} (build 0x{1})",
-                    &[format!("{}", ver), format!("{:04X}", bcd)],
+                    &[ver.to_string(), format!("{:04X}", bcd)],
                 )
             } else {
                 crate::i18n::format("RS-Key build 0x{0}", &[format!("{:04X}", bcd)])

@@ -487,10 +487,10 @@ impl HsmViewModel {
                 if index == 1 && matches!(action, Action::Generate | Action::Unwrap) {
                     continue;
                 }
-                if index == 1 && id.is_some() {
+                if let (1, Some(id)) = (index, id) {
                     form = form.child(crate::i18n::format(
                         "Selected ID: {0}",
-                        &[format!("{:02X}", id.unwrap())],
+                        &[format!("{:02X}", id)],
                     ));
                 } else {
                     let required = !((index == 0 && matches!(action, Action::Read | Action::Dkek))
@@ -573,19 +573,17 @@ fn operation_result(action: Action, bytes: &[u8]) -> Option<dialog::OperationRes
     if bytes.is_empty() {
         return None;
     }
-    if matches!(action, Action::Read) {
-        if let Ok(text) = std::str::from_utf8(bytes) {
-            if text
-                .chars()
-                .all(|c| !c.is_control() || matches!(c, '\n' | '\r' | '\t'))
-            {
-                return Some(dialog::OperationResult {
-                    label: crate::i18n::format("Text ({0} bytes)", &[format!("{}", bytes.len())]),
-                    display: text.into(),
-                    copy: text.into(),
-                });
-            }
-        }
+    if matches!(action, Action::Read)
+        && let Ok(text) = std::str::from_utf8(bytes)
+        && text
+            .chars()
+            .all(|c| !c.is_control() || matches!(c, '\n' | '\r' | '\t'))
+    {
+        return Some(dialog::OperationResult {
+            label: crate::i18n::format("Text ({0} bytes)", &[format!("{}", bytes.len())]),
+            display: text.into(),
+            copy: text.into(),
+        });
     }
     let copy = hex::encode_upper(bytes);
     let display = copy
@@ -715,17 +713,15 @@ impl HsmViewModel {
                         &crate::i18n::format(
                             "{0} {1} {2} {3}",
                             &[
-                                format!(
-                                    "{}",
-                                    if keys {
-                                        crate::i18n::tr("Key")
-                                    } else {
-                                        crate::i18n::tr("Object")
-                                    }
-                                ),
+                                (if keys {
+                                    crate::i18n::tr("Key")
+                                } else {
+                                    crate::i18n::tr("Object")
+                                })
+                                .to_string(),
                                 format!("{:04X}", id),
                                 format!("{:02X}", id & 0xff),
-                                format!("{}", object_kind(*id)),
+                                object_kind(*id).to_string(),
                             ],
                         ),
                     )

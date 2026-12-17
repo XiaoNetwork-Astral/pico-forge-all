@@ -233,14 +233,12 @@ impl AuditViewModel {
                             d.set_success(
                                 crate::i18n::format(
                                     "Event recording {0}.",
-                                    &[format!(
-                                        "{}",
-                                        if on {
-                                            crate::i18n::tr("enabled")
-                                        } else {
-                                            crate::i18n::tr("disabled")
-                                        }
-                                    )],
+                                    &[(if on {
+                                        crate::i18n::tr("enabled")
+                                    } else {
+                                        crate::i18n::tr("disabled")
+                                    })
+                                    .to_string()],
                                 ),
                                 cx,
                             )
@@ -466,6 +464,8 @@ impl AuditViewModel {
     }
 
     /// A dialog with an optional-PIN field and an optional second field.
+    // The dialog takes its inputs individually; bundling them is a refactor beyond this cleanup.
+    #[allow(clippy::too_many_arguments)]
     fn open_gate_dialog(
         &self,
         title: &'static str,

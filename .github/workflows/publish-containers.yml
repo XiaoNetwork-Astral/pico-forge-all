@@ -10,11 +10,13 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   publish-container:
     name: Build & Push ${{ matrix.variant }}
+    permissions:
+      contents: read
+      packages: write
     strategy:
       fail-fast: false
       matrix:
@@ -36,10 +38,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Log in to GHCR
-        uses: redhat-actions/podman-login@v1
+        uses: redhat-actions/podman-login@4c93cb1ea36b10156ea541570dc69bc04dffe10e # v1.1.2
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -51,7 +55,7 @@ jobs:
           podman build -t "$IMAGE_TAG" -f .github/containers/${{ matrix.containerfile }} .
 
       - name: Push Container Image to GHCR
-        uses: redhat-actions/push-to-registry@v2
+        uses: redhat-actions/push-to-registry@9986a6552bc4571882a4a67e016b17361412b4df # v2.7.1
         with:
           image: picoforge-appimage-builder
           tags: ${{ matrix.variant }}

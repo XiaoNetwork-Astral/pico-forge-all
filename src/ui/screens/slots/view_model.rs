@@ -441,7 +441,7 @@ impl SlotsViewModel {
                             d.set_success(
                                 crate::i18n::format(
                                     "Response: {0}",
-                                    &[format!("{}", hex::encode(resp))],
+                                    &[hex::encode(resp).to_string()],
                                 ),
                                 cx,
                             )

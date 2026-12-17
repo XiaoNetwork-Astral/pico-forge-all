@@ -29,6 +29,8 @@ pub struct OffboardViewModel {
     pub(super) selection: super::workflow::FirmwareSelection,
 }
 pub enum OffboardEvent {
+    // Matched by the app and security screens, but not emitted anywhere yet.
+    #[allow(dead_code)]
     Notification(String),
 }
 impl EventEmitter<OffboardEvent> for OffboardViewModel {}
@@ -174,7 +176,7 @@ impl OffboardViewModel {
             "INFO",
             crate::i18n::format(
                 "Reading device information\nRequested serial: {0}",
-                &[format!("{}", serial)],
+                std::slice::from_ref(&serial),
             ),
         );
         self.task = Some(cx.spawn(async move |this, cx| {
@@ -186,7 +188,7 @@ impl OffboardViewModel {
                     if !state.status.info.serial.eq_ignore_ascii_case(&serial) {
                         return Err(crate::i18n::format(
                             "Device {0} is not connected in normal mode.",
-                            &[format!("{}", serial)],
+                            std::slice::from_ref(&serial),
                         ));
                     }
                     Ok(state)
@@ -245,17 +247,17 @@ impl OffboardViewModel {
         });
         let field = self.inputs[index].clone();
         cx.spawn_in(window, async move |this, cx| {
-            if let Ok(Ok(Some(paths))) = receiver.await {
-                if let Some(path) = paths.first() {
-                    let _ = cx.update(|window, cx| {
-                        field.update(cx, |input, cx| {
-                            input.set_value(path.to_string_lossy().to_string(), window, cx)
-                        });
-                        if index == 2 {
-                            let _ = this.update(cx, |this, cx| this.start("image", window, cx));
-                        }
+            if let Ok(Ok(Some(paths))) = receiver.await
+                && let Some(path) = paths.first()
+            {
+                let _ = cx.update(|window, cx| {
+                    field.update(cx, |input, cx| {
+                        input.set_value(path.to_string_lossy().to_string(), window, cx)
                     });
-                }
+                    if index == 2 {
+                        let _ = this.update(cx, |this, cx| this.start("image", window, cx));
+                    }
+                });
             }
         })
         .detach();
@@ -330,10 +332,8 @@ impl OffboardViewModel {
         } else {
             request.action.to_uppercase()
         };
-        let phrase = crate::i18n::format(
-            "{0} {1}",
-            &[format!("{}", verb), format!("{}", request.serial)],
-        );
+        let phrase =
+            crate::i18n::format("{0} {1}", &[verb.to_string(), request.serial.to_string()]);
         let warning = match request.action.as_str() {
             "flash" => crate::i18n::tr(
                 "Flashing firmware may erase your data. Back up anything you need before continuing.",
@@ -383,7 +383,7 @@ impl OffboardViewModel {
         window.open_dialog(cx, move |dialog, _, _| {
             let submit = submit.clone();
             let ok = submit.clone();
-            let prompt = crate::i18n::format("Type {0} to continue", &[phrase.clone()]);
+            let prompt = crate::i18n::format("Type {0} to continue", std::slice::from_ref(&phrase));
             let highlights = prompt.find(&phrase).map(|start| {
                 (
                     start..start + phrase.len(),
@@ -480,10 +480,10 @@ impl OffboardViewModel {
                                     this.inputs[2]
                                         .update(cx, |i, cx| i.set_value(path, window, cx));
                                 }
-                                if let Some(a) = result.assessment {
-                                    if let Some(req) = super::workflow::confirmed_flash(&next, &a) {
-                                        this.write_or_confirm_mismatch(req, window, cx);
-                                    }
+                                if let Some(a) = result.assessment
+                                    && let Some(req) = super::workflow::confirmed_flash(&next, &a)
+                                {
+                                    this.write_or_confirm_mismatch(req, window, cx);
                                 }
                                 if let Some(review) = result.review {
                                     let mut req = next.clone();

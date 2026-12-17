@@ -104,14 +104,13 @@ fn substitute(template: &str, values: &[String]) -> String {
     while let Some(start) = rest.find('{') {
         out.push_str(&rest[..start]);
         let tail = &rest[start + 1..];
-        if let Some(end) = tail.find('}') {
-            if let Ok(index) = tail[..end].parse::<usize>() {
-                if let Some(value) = values.get(index) {
-                    out.push_str(value);
-                    rest = &tail[end + 1..];
-                    continue;
-                }
-            }
+        if let Some(end) = tail.find('}')
+            && let Ok(index) = tail[..end].parse::<usize>()
+            && let Some(value) = values.get(index)
+        {
+            out.push_str(value);
+            rest = &tail[end + 1..];
+            continue;
         }
         out.push('{');
         rest = tail;

@@ -472,12 +472,10 @@ impl DeviceRepo {
 
     pub fn read_device_state_blocking() -> Result<FreshDeviceState, crate::error::PFError> {
         let status = io::read_device_details()?;
-        let (led_status, management_apps) = if status.firmware_type == types::FirmwareType::RSKey {
-            (
-                io::read_led_config(status.method.clone()).ok(),
-                io::read_management_config(status.method.clone()).ok(),
-            )
-        } else if status.firmware_type == types::FirmwareType::PicoAll {
+        let (led_status, management_apps) = if matches!(
+            status.firmware_type,
+            types::FirmwareType::RSKey | types::FirmwareType::PicoAll
+        ) {
             (
                 io::read_led_config(status.method.clone()).ok(),
                 io::read_management_config(status.method.clone()).ok(),
@@ -620,6 +618,8 @@ impl DeviceRepo {
 
     // ── Offboard blocking wrapper ─────────────────────────────────────────
 
+    // Not yet called from the UI; kept with the offboard flow.
+    #[allow(dead_code)]
     pub fn offboard_blocking(serial: String) -> Result<OffboardReport, String> {
         io::offboard(serial)
     }
@@ -740,10 +740,9 @@ impl DeviceRepo {
                     let status = io::read_device_details()?;
                     if status.firmware_type == FirmwareType::PicoAll
                         && crate::preferences::get().sync_clock
+                        && let Err(error) = crate::hal::rescue::sync_clock()
                     {
-                        if let Err(error) = crate::hal::rescue::sync_clock() {
-                            log::warn!("Clock sync: {error}");
-                        }
+                        log::warn!("Clock sync: {error}");
                     }
                     let fido = io::get_fido_info().ok();
                     let managed = matches!(

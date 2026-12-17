@@ -26,10 +26,10 @@ pub fn cleanup_signed_images() {
     let mut artifacts = SIGNING_ARTIFACTS.lock().unwrap_or_else(|e| e.into_inner());
     artifacts.closing = true;
     for path in artifacts.files.drain(..) {
-        if let Err(error) = fs::remove_file(&path) {
-            if error.kind() != std::io::ErrorKind::NotFound {
-                log::warn!("Could not remove temporary signed image: {error}");
-            }
+        if let Err(error) = fs::remove_file(&path)
+            && error.kind() != std::io::ErrorKind::NotFound
+        {
+            log::warn!("Could not remove temporary signed image: {error}");
         }
     }
 }

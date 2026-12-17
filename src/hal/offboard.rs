@@ -3,6 +3,8 @@
 //! orchestration lives in [`crate::hal::io`].
 
 /// One wipe step's outcome.
+// Offboard receipt types: not yet wired to a UI caller (see `hal::io::offboard`).
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub struct OffboardStep {
     pub name: String,
@@ -11,6 +13,7 @@ pub struct OffboardStep {
 }
 
 /// The full offboard receipt.
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub struct OffboardReport {
     pub serial: String,
@@ -22,6 +25,7 @@ pub struct OffboardReport {
     pub pubkey: Option<String>,
 }
 
+#[allow(dead_code)]
 fn json_str(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 2);
     out.push('"');
@@ -42,11 +46,13 @@ fn json_str(s: &str) -> String {
 
 impl OffboardReport {
     /// Whether every wipe step succeeded.
+    #[allow(dead_code)]
     pub fn all_ok(&self) -> bool {
         self.steps.iter().all(|s| s.ok)
     }
 
     /// The names of the failed steps.
+    #[allow(dead_code)]
     pub fn failures(&self) -> Vec<&str> {
         self.steps
             .iter()
@@ -57,6 +63,7 @@ impl OffboardReport {
 
     /// Render the receipt as pretty JSON. `timestamp` is supplied by the caller
     /// (this module has no clock).
+    #[allow(dead_code)]
     pub fn to_json(&self, timestamp: &str) -> String {
         let mut steps = String::from("{");
         for (i, s) in self.steps.iter().enumerate() {

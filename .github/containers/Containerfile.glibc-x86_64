@@ -1,4 +1,7 @@
-FROM rockylinux:8
+# Base image pinned by digest (multi-arch index, verified 2026-11-28).
+# To refresh: `docker buildx imagetools inspect rockylinux:8` and copy the
+# index Digest into the FROM line; re-check the rustup and linuxdeploy pins below.
+FROM rockylinux:8@sha256:bb506c7fb739275cb4af329f8ff21c558af43b4398bf1bb3d93ae417dac92732
 
 # Install EPEL, enable powertools, and install build dependencies
 RUN dnf install -y epel-release dnf-plugins-core && \
@@ -31,12 +34,21 @@ ENV RUSTUP_HOME=/usr/local/rustup \
     CARGO_HOME=/usr/local/cargo \
     PATH=/usr/local/cargo/bin:/opt/rh/gcc-toolset-15/root/usr/bin:$PATH
 
-# Install Rust stable toolchain
-RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable && \
+# Install Rust stable toolchain via a pinned rustup-init (rustup 1.29.3).
+# The sha256 is the one published next to the binary on static.rust-lang.org
+# (.../archive/1.29.3/x86_64-unknown-linux-gnu/rustup-init.sha256).
+# Refresh: bump the version in the URL and copy the new published sha256.
+RUN curl --proto '=https' --tlsv1.2 -sSf -o /tmp/rustup-init https://static.rust-lang.org/rustup/archive/1.29.3/x86_64-unknown-linux-gnu/rustup-init && \
+    echo "b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55  /tmp/rustup-init" | sha256sum -c - && \
+    chmod +x /tmp/rustup-init && \
+    /tmp/rustup-init -y --default-toolchain stable && \
+    rm /tmp/rustup-init && \
     rustc --version && cargo --version
 
-# Install pre-extracted linuxdeploy
-RUN wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage -O /tmp/linuxdeploy.AppImage && \
+# Install pre-extracted linuxdeploy from the pinned stable release 1-alpha-20251107-1
+# (not the moving "continuous" tag). sha256 from the GitHub release asset digest.
+RUN wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage -O /tmp/linuxdeploy.AppImage && \
+    echo "c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d  /tmp/linuxdeploy.AppImage" | sha256sum -c - && \
     chmod +x /tmp/linuxdeploy.AppImage && \
     cd /tmp && /tmp/linuxdeploy.AppImage --appimage-extract && \
     mv /tmp/squashfs-root /usr/local/share/linuxdeploy && \

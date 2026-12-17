@@ -6,6 +6,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# Credentials are supplied through an env-reading git credential helper, so the
+# token never appears in a remote URL, in argv, or in any persisted git config.
+# `credential.helper=` first clears any inherited helper list.
 jobs:
   mirror-gitlab:
     concurrency:
@@ -14,7 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: git clone --bare "https://github.com/librekeys/picoforge" .
-      - run: git push --mirror "https://${GITLAB_USERNAME}:${GITLAB_TOKEN}@gitlab.com/librekeys/picoforge.git"
+      - run: |
+          git -c credential.helper= \
+            -c 'credential.helper=!f() { echo "username=$GITLAB_USERNAME"; echo "password=$GITLAB_TOKEN"; }; f' \
+            push --mirror https://gitlab.com/librekeys/picoforge.git
         env:
           GITLAB_USERNAME: ${{ secrets.GITLAB_USERNAME }}
           GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
@@ -25,7 +31,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: git clone --bare "https://github.com/librekeys/picoforge" .
-      - run: git push --mirror "https://${CODEBERG_USERNAME}:${CODEBERG_TOKEN}@codeberg.org/librekeys/picoforge.git"
+      - run: |
+          git -c credential.helper= \
+            -c 'credential.helper=!f() { echo "username=$CODEBERG_USERNAME"; echo "password=$CODEBERG_TOKEN"; }; f' \
+            push --mirror https://codeberg.org/librekeys/picoforge.git
         env:
           CODEBERG_USERNAME: ${{ secrets.CODEBERG_USERNAME }}
           CODEBERG_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
@@ -36,7 +45,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: git clone --bare "https://github.com/librekeys/picoforge" .
-      - run: git push --mirror "https://${DISROOT_USERNAME}:${DISROOT_TOKEN}@git.disroot.org/librekeys/picoforge.git"
+      - run: |
+          git -c credential.helper= \
+            -c 'credential.helper=!f() { echo "username=$DISROOT_USERNAME"; echo "password=$DISROOT_TOKEN"; }; f' \
+            push --mirror https://git.disroot.org/librekeys/picoforge.git
         env:
           DISROOT_USERNAME: ${{ secrets.DISROOT_USERNAME }}
           DISROOT_TOKEN: ${{ secrets.DISROOT_TOKEN }}

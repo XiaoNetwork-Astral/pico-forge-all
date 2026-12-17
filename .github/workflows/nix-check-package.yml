@@ -8,6 +8,11 @@ permissions:
 
 jobs:
   check:
+    # This job evaluates and builds package.nix from pull requests (untrusted code), so no
+    # token is written into nix.conf and the job stays read-only. nixpkgs and fetchFromGitHub
+    # sources are public and are fetched anonymously.
+    permissions:
+      contents: read
     strategy:
       matrix:
         cachixName:
@@ -28,7 +33,6 @@ jobs:
         nix_path: "${{ matrix.nixPath }}"
         extra_nix_config: |
           experimental-features = nix-command flakes
-          access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
     - name: Show nixpkgs version
       run: nix-instantiate --eval -E '(import <nixpkgs> {}).lib.version'
     - name: Setup cachix

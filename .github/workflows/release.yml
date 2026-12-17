@@ -190,6 +190,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Sync Spec Version & Tag
         run: |
           chmod +x .github/scripts/sync_spec_version.sh
@@ -197,7 +198,7 @@ jobs:
             --security-opt label=disable \
             -v "$PWD":/workspace \
             -w /workspace \
-            -e GITHUB_TOKEN=$GITHUB_TOKEN \
+            -e GITHUB_TOKEN \
             -e GITHUB_REPOSITORY=$GITHUB_REPOSITORY \
             fedora:latest \
             /workspace/.github/scripts/sync_spec_version.sh

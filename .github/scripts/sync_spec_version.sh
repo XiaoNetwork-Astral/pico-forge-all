@@ -7,7 +7,11 @@ git config --global --add safe.directory /workspace
 git config --global user.email 'git@suyogtandel.in'
 git config --global user.name 'Suyog Tandel'
 
-git remote set-url origin https://x-access-token:$GITHUB_TOKEN@github.com/$GITHUB_REPOSITORY.git
+# Authenticate HTTPS git operations with an env-reading credential helper (GITHUB_TOKEN
+# comes from the environment set by release.yml). The token is not written to the remote
+# URL, argv, or any repository .git/config; the helper config holds only the script text.
+git config --global credential.https://github.com.helper '!f() { echo "username=x-access-token"; echo "password=${GITHUB_TOKEN}"; }; f'
+git remote set-url origin "https://github.com/$GITHUB_REPOSITORY.git"
 
 git reset --hard HEAD
 git clean -fd

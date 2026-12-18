@@ -1,4 +1,5 @@
 //! SmartCard-HSM management screen.
+mod dkek_picker;
 mod object_editor;
 use crate::hal::applets::hsm;
 use crate::hal::types::FirmwareType;
@@ -20,6 +21,7 @@ use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::input::{InputEvent, InputState};
 use gpui_component::select::Select;
 use gpui_component::{ActiveTheme, Disableable, Icon, WindowExt, h_flex, v_flex};
+use zeroize::Zeroizing;
 
 #[derive(Clone, Copy)]
 enum Action {
@@ -36,6 +38,7 @@ enum Action {
     Wrap,
     Unwrap,
     Dkek,
+    DkekFile,
     Initialize,
 }
 impl Action {
@@ -53,7 +56,8 @@ impl Action {
             Self::Unblock => crate::i18n::tr("Unblock user PIN"),
             Self::Wrap => crate::i18n::tr("Export wrapped key"),
             Self::Unwrap => crate::i18n::tr("Import wrapped key"),
-            Self::Dkek => crate::i18n::tr("DKEK shares"),
+            Self::Dkek => crate::i18n::tr("Status / raw share"),
+            Self::DkekFile => crate::i18n::tr("Import .pbe"),
             Self::Initialize => crate::i18n::tr("Reset HSM"),
         }
     }
@@ -103,6 +107,11 @@ impl Action {
                     true,
                 ),
             ],
+            Self::DkekFile => vec![
+                (crate::i18n::tr("User PIN"), true),
+                (crate::i18n::tr("Encrypted share (128 hex digits)"), true),
+                (crate::i18n::tr("OpenSC file password"), true),
+            ],
             Self::Setup | Self::Initialize => Vec::new(),
         }
     }
@@ -132,6 +141,9 @@ impl Action {
             ),
             Self::Dkek => crate::i18n::tr(
                 "Reads domain 0 status or imports one DKEK share configured during HSM initialization.",
+            ),
+            Self::DkekFile => crate::i18n::tr(
+                "Choose a trusted OpenSC .pbe file or paste its hex contents. The file password is separate from the user PIN.",
             ),
             _ => "",
         }
@@ -438,15 +450,28 @@ impl HsmViewModel {
             errors.watch(index, input, window, cx);
         }
         let weak = cx.entity().downgrade();
+        let picker = dkek_picker::Picker::default();
+        let serial = self
+            .device
+            .read(cx)
+            .status
+            .as_ref()
+            .map(|s| s.info.serial.clone());
         let submit = {
             let errors = errors.clone();
             let fields = fields.clone();
             let choice = choice.clone();
+            let picker = picker.clone();
             std::rc::Rc::new(move |window: &mut Window, cx: &mut App| {
-                let args: Vec<_> = fields
-                    .iter()
-                    .map(|(_, f)| f.read(cx).text().to_string())
-                    .collect();
+                if picker.reading() {
+                    return;
+                }
+                let args = Zeroizing::new(
+                    fields
+                        .iter()
+                        .map(|(_, f)| f.read(cx).text().to_string())
+                        .collect::<Vec<_>>(),
+                );
                 errors.clear();
                 for (index, (label, _)) in fields.iter().enumerate() {
                     let optional = (index == 1
@@ -462,6 +487,9 @@ impl HsmViewModel {
                 {
                     errors.set(2, crate::i18n::tr("New PIN entries do not match."));
                 }
+                if matches!(action, Action::Dkek | Action::DkekFile) {
+                    dkek_picker::validate(action, &args, &errors);
+                }
                 if !errors.valid(window) {
                     return;
                 }
@@ -471,10 +499,22 @@ impl HsmViewModel {
                     .unwrap_or(0);
                 window.close_dialog(cx);
                 let status = dialog::open_status_dialog(action.title(), window, cx);
-                let _ = weak.update(cx, |this, cx| this.run(action, args, selected, status, cx));
+                let _ = weak.update(cx, |this, cx| {
+                    if matches!(action, Action::Dkek | Action::DkekFile)
+                        && (serial.is_none()
+                            || serial.as_ref()
+                                != this.device.read(cx).status.as_ref().map(|s| &s.info.serial))
+                    {
+                        let _ = status.update(cx, |s, cx| {
+                            s.set_error("Device changed. Refresh and try again.".into(), cx)
+                        });
+                        return;
+                    }
+                    this.run(action, args, selected, status, cx)
+                });
             })
         };
-        window.open_dialog(cx, move |d, _, _| {
+        window.open_dialog(cx, move |d, _, cx| {
             let mut form = v_flex().gap_3();
             if !action.description().is_empty() {
                 form = form.child(action.description());
@@ -496,8 +536,12 @@ impl HsmViewModel {
                 } else {
                     let required = !((index == 0 && matches!(action, Action::Read | Action::Dkek))
                         || (index == 1 && matches!(action, Action::Dkek)));
-                    if index == 0 && !matches!(action, Action::Setup) {
+                    if index == 1 && matches!(action, Action::DkekFile) {
+                        form = form.child(picker.field(input, &errors, label, cx));
+                    } else if index == 0 && !matches!(action, Action::Setup) {
                         form = form.children(default.field(&errors, index, label, input, required));
+                    } else if matches!(action, Action::DkekFile) {
+                        form = form.child(errors.secret_field(index, label, input, required));
                     } else {
                         form = form.child(errors.field(index, label, input, required));
                     }
@@ -505,6 +549,7 @@ impl HsmViewModel {
             }
             let ok = submit.clone();
             let button = submit.clone();
+            let reading = picker.reading();
             d.title(action.title())
                 .child(form)
                 .on_ok(move |_, w, cx| {
@@ -519,6 +564,7 @@ impl HsmViewModel {
                             .on_click(|_, w, cx| w.close_dialog(cx)),
                         Button::new("apply")
                             .primary()
+                            .disabled(reading)
                             .label(action.title())
                             .on_click(move |_, w, cx| submit(w, cx)),
                     ]
@@ -528,20 +574,38 @@ impl HsmViewModel {
     fn run(
         &mut self,
         action: Action,
-        args: Vec<String>,
+        args: impl Into<Zeroizing<Vec<String>>>,
         choice: u8,
         status: WeakEntity<dialog::StatusContent>,
         cx: &mut Context<Self>,
     ) {
+        let args = args.into();
         if self.loading {
+            let _ = status.update(cx, |s, cx| {
+                s.set_error(
+                    "Device busy; wait for the current operation to finish".into(),
+                    cx,
+                )
+            });
             return;
+        }
+        let serial = self
+            .device
+            .read(cx)
+            .status
+            .as_ref()
+            .map(|s| s.info.serial.clone());
+        if matches!(action, Action::DkekFile) {
+            let _ = status.update(cx, |s, cx| {
+                s.set_loading("Decrypting and importing the DKEK share…", cx)
+            });
         }
         self.loading = true;
         cx.notify();
         self._task = Some(cx.spawn(async move |this, cx| {
             let result = cx
                 .background_executor()
-                .spawn(async move { execute(action, &args, choice) })
+                .spawn(async move { execute(action, &args, choice, serial.as_deref()) })
                 .await;
             let _ = this.update(cx, |this, cx| {
                 this.loading = false;
@@ -600,7 +664,12 @@ fn operation_result(action: Action, bytes: &[u8]) -> Option<dialog::OperationRes
     })
 }
 
-fn execute(action: Action, args: &[String], choice: u8) -> Result<Vec<u8>, String> {
+fn execute(
+    action: Action,
+    args: &[String],
+    choice: u8,
+    serial: Option<&str>,
+) -> Result<Vec<u8>, String> {
     let err = |e: crate::error::PFError| e.to_string();
     let bytes = |s: &str| {
         hex::decode(s.chars().filter(|c| !c.is_whitespace()).collect::<String>())
@@ -642,7 +711,15 @@ fn execute(action: Action, args: &[String], choice: u8) -> Result<Vec<u8>, Strin
         }
         Action::Wrap => return hsm::wrap_key(pin, id()?).map_err(err),
         Action::Unwrap => hsm::unwrap_auto(pin, &bytes(&args[2])?).map_err(err)?,
-        Action::Dkek => return hsm::dkek_share(pin, &bytes(&args[1])?).map_err(err),
+        Action::Dkek | Action::DkekFile => {
+            let serial = serial.ok_or("Device changed. Refresh and try again.")?;
+            if matches!(action, Action::DkekFile) {
+                let file = hsm::dkek::EncryptedShare::from_hex(&args[1]).map_err(err)?;
+                return file.import(pin, args[2].as_bytes(), serial).map_err(err);
+            }
+            let share = hsm::dkek::raw_share(&args[1]).map_err(err)?;
+            return hsm::dkek::send(pin, &share, serial).map_err(err);
+        }
         Action::Setup => {
             let shares = args[2]
                 .trim()
@@ -1033,7 +1110,7 @@ impl Render for HsmViewModel {
                         .child(self.action_row(
                             crate::i18n::tr("DKEK shares"),
                             crate::i18n::tr("Read the wrapping domain status or import a share."),
-                            &[Action::Dkek],
+                            &[Action::Dkek, Action::DkekFile],
                             cx,
                         )),
                 )

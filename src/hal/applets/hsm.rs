@@ -1,4 +1,6 @@
 //! SmartCard-HSM management for the Pico All applet.
+pub(crate) mod dkek;
+
 use crate::error::PFError;
 use crate::hal::apdu::{Apdu, tlv};
 use crate::hal::transport::ccid::CcidSession;
@@ -149,9 +151,12 @@ pub fn validate_pin(pin: &[u8]) -> Result<(), PFError> {
     Ok(())
 }
 fn verify(s: &CcidSession, pin: &[u8], reference: u8) -> Result<(), PFError> {
-    validate_pin(pin)?;
-    s.transceive_full(&Apdu::write(0, 0x20, 0, reference, pin))?;
+    s.transceive_full(&verify_command(pin, reference)?)?;
     Ok(())
+}
+fn verify_command(pin: &[u8], reference: u8) -> Result<Apdu, PFError> {
+    validate_pin(pin)?;
+    Ok(Apdu::write(0, 0x20, 0, reference, pin))
 }
 pub fn change_pin(old: &[u8], new: &[u8], so: bool) -> Result<(), PFError> {
     validate_pin(old)?;
@@ -465,15 +470,11 @@ fn initialize_card(pin: &[u8], so: &[u8], shares: u8, first_use: bool) -> Result
     s.send_chained(&Apdu::write(0x80, 0x50, 0, 0, &data))?;
     Ok(())
 }
+#[cfg(test)]
 pub fn dkek_share(pin: &[u8], share: &[u8]) -> Result<Vec<u8>, PFError> {
-    if !share.is_empty() && share.len() != 32 {
-        return Err(error("A DKEK share must contain exactly 32 bytes"));
-    }
-    let s = open()?;
-    if !share.is_empty() {
-        verify(&s, pin, 0x81)?;
-    }
-    s.transceive_full(&Apdu::read(0x80, 0x52, 0, 0, share))
+    let serial =
+        crate::hal::transport::pcsc::selected_pico_all_serial().ok_or(PFError::NoDevice)?;
+    dkek::send(pin, share, &serial)
 }
 
 #[cfg(test)]

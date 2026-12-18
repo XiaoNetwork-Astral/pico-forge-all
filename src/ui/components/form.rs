@@ -97,10 +97,10 @@ impl FormErrors {
         cx: &mut App,
     ) {
         let errors = self.clone();
-        let mut previous = input.read(cx).text().to_string();
+        let mut previous = zeroize::Zeroizing::new(input.read(cx).text().to_string());
         window
             .observe(input, cx, move |input, window, cx| {
-                let text = input.read(cx).text().to_string();
+                let text = zeroize::Zeroizing::new(input.read(cx).text().to_string());
                 if text != previous {
                     previous = text;
                     errors.0.borrow_mut().remove(&index);

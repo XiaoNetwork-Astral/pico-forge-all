@@ -8,6 +8,7 @@
 // consumed by later applet stages rather than the OATH screen alone.
 
 use crate::error::PFError;
+use zeroize::Zeroize;
 
 pub mod tlv;
 
@@ -34,6 +35,13 @@ pub struct Apdu {
     pub p2: u8,
     pub data: Vec<u8>,
     pub le: Option<u16>,
+}
+
+impl Drop for Apdu {
+    fn drop(&mut self) {
+        // Includes PINs and plaintext DKEK shares, also in response-loop clones.
+        self.data.zeroize();
+    }
 }
 
 impl Apdu {
@@ -64,8 +72,10 @@ impl Apdu {
     /// Encode to the wire. Short-form Lc/Le when the body is ≤255 bytes,
     /// extended-form (3-byte Lc, 2-byte Le) when longer.
     pub fn encode(&self) -> Vec<u8> {
-        let mut out = vec![self.cla, self.ins, self.p1, self.p2];
         let n = self.data.len();
+        // Reserve the full frame before copying any secret data.
+        let mut out = Vec::with_capacity(n + 9);
+        out.extend_from_slice(&[self.cla, self.ins, self.p1, self.p2]);
         if n == 0 {
             if let Some(le) = self.le {
                 out.push((le & 0xFF) as u8); // 0 → 256 (ISO short Le)

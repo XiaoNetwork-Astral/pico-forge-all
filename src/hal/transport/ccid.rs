@@ -51,7 +51,7 @@ impl CcidSession {
 
     /// Send one APDU, returning `(response_data, status_word)`.
     pub fn transceive(&self, apdu: &Apdu) -> Result<(Vec<u8>, StatusWord), PFError> {
-        let tx = apdu.encode();
+        let tx = zeroize::Zeroizing::new(apdu.encode());
         let mut rx = [0u8; RX_BUF];
         let started = std::time::Instant::now();
         log::debug!(
